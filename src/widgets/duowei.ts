@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Component, MarkdownRenderer, Setting, TFile, setIcon } from "obsidian";
 import { formatRelativeTime } from "../utils/date";
 import { bindInternalLinks, isAnyPluginEnabled } from "../utils/plugins";
@@ -88,7 +89,7 @@ async function renderEmbed(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>, 
 function renderRecords(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>, doc: DuoweiDoc, file: TFile): void {
   const { config } = ctx;
   if (doc.source && doc.records.length === 0) {
-    body.createDiv({ cls: "hp-empty", text: "库数据源表格的记录在运行时生成，请改用“嵌入”模式显示。" });
+    body.createDiv({ cls: "hp-empty", text: "保管庫をデータソースにする表では、表示時にレコードを生成します。「埋め込み」モードを使ってください。" });
     return;
   }
   const records = selectRecords(doc, config);
@@ -96,14 +97,14 @@ function renderRecords(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>, doc:
   const showFields = config.showFields.map((name) => fieldByName(doc, name)).filter((field): field is DuoweiField => !!field && field.id !== titleField?.id);
   const list = body.createDiv({ cls: "hp-list hp-duowei-list" });
   if (records.length === 0) {
-    list.createDiv({ cls: "hp-empty", text: "没有符合条件的记录" });
+    list.createDiv({ cls: "hp-empty", text: "条件に合うレコードはありません" });
     return;
   }
   for (const record of records) {
     const row = list.createDiv({ cls: "hp-list-row is-clickable hp-duowei-row" });
     const text = row.createDiv({ cls: "hp-list-text" });
     const title = titleField ? formatValue(titleField, record.values[titleField.id]).map((chip) => chip.text).join(" ") : record.id;
-    text.createDiv({ cls: "hp-list-title", text: title || "（无标题）" });
+    text.createDiv({ cls: "hp-list-title", text: title || "（無題）" });
     const chips = text.createDiv({ cls: "hp-duowei-chips" });
     for (const field of showFields) {
       for (const chip of formatValue(field, record.values[field.id])) {
@@ -136,9 +137,9 @@ async function renderDigest(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>)
     sections: config.sections
   });
   if (!ctx.isAlive()) return;
-  ctx.setSubtitle(`${result.tables} 张表格 · ${result.items.length} 条`);
+  ctx.setSubtitle(`${result.tables}表 · ${result.items.length}件`);
   if (result.scanned === 0) {
-    renderEmpty(body, { icon: "table-2", text: config.folder ? `文件夹「${config.folder}」里没有 .duowei 表格` : "库里还没有 .duowei 表格；在多维表格里建一张带日期或状态字段的表，待办会自动出现在这里。" });
+    renderEmpty(body, { icon: "table-2", text: config.folder ? `フォルダ「${config.folder}」には .duowei 形式の表がありません` : "保管庫に .duowei 形式の表がありません。多次元テーブルで日付またはステータスのフィールドを持つ表を作ると、ここにタスクが自動で表示されます。" });
     return;
   }
   const wrap = body.createDiv({ cls: "hp-digest" });
@@ -152,7 +153,7 @@ async function renderDigest(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>)
     pill.createSpan({ text: `${meta.label} ${result.totals[section]}` });
   }
   if (result.items.length === 0) {
-    renderEmpty(wrap, { icon: "check-circle-2", text: "没有逾期、到期或进行中的记录，一切安好。" });
+    renderEmpty(wrap, { icon: "check-circle-2", text: "期限切れ、期限間近、進行中のレコードはありません。" });
     return;
   }
   const list = wrap.createDiv({ cls: "hp-digest-list" });
@@ -185,8 +186,8 @@ async function renderDigest(body: HTMLElement, ctx: WidgetContext<DuoweiConfig>)
 
 export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
   kind: "duowei",
-  name: "待办与日程（多维表格）",
-  description: "从库内所有 .duowei 表格提炼待办：已逾期、今天、即将到期、进行中、最近更新；也可切换为单表记录列表或嵌入视图。",
+  name: "タスクと予定（多次元テーブル）",
+  description: "保管庫内のすべての .duowei 形式の表から、期限切れ、今日、まもなく期限、進行中、最近更新したタスクをまとめます。1つの表のレコード一覧や埋め込みビューにも切り替えられます。",
   icon: "table-2",
   accent: "#0ea5e9",
   defaultSize: { w: 6, h: 6 },
@@ -221,36 +222,36 @@ export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
     const file = path ? app.vault.getAbstractFileByPath(path) : null;
     if (!(file instanceof TFile)) {
       ctx.setSubtitle("");
-      body.createDiv({ cls: "hp-empty", text: path ? `表格不存在：${path}` : "点击右上角齿轮选择一个 .duowei 表格" });
+      body.createDiv({ cls: "hp-empty", text: path ? `表が見つかりません：${path}` : "右上の歯車をクリックして .duowei 形式の表を選んでください" });
       return;
     }
     const doc = await loadDoc(app, file.path);
     if (!ctx.isAlive()) return;
     if (!doc) {
-      body.createDiv({ cls: "hp-empty", text: "无法解析该 .duowei 文件" });
+      body.createDiv({ cls: "hp-empty", text: "この .duowei ファイルを解析できません" });
       return;
     }
-    ctx.setSubtitle(`${doc.name || file.basename} · ${doc.records.length} 条`);
+    ctx.setSubtitle(`${doc.name || file.basename} · ${doc.records.length}件`);
     const pluginReady = isAnyPluginEnabled(app, DUOWEI_PLUGIN_IDS);
     if (config.mode === "embed" && pluginReady) {
       await renderEmbed(body, ctx, file);
     } else {
       if (config.mode === "embed") {
-        body.createDiv({ cls: "hp-duowei-warn", text: "未检测到多维表格插件，已回退为记录列表。" });
+        body.createDiv({ cls: "hp-duowei-warn", text: "多次元テーブルプラグインが見つからないため、レコード一覧に切り替えました。" });
       }
       renderRecords(body, ctx, doc, file);
     }
     if (!ctx.isAlive()) return;
-    const open = body.createDiv({ cls: "hp-note-open", text: "打开表格 ↗" });
+    const open = body.createDiv({ cls: "hp-note-open", text: "表を開く ↗" });
     open.addEventListener("click", (event) => void ctx.openPath(file.path, { event }));
   },
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    new Setting(container).setName("显示方式")
-      .setDesc("情报摘要：扫描库内全部表格，汇总今天 / 逾期 / 即将到期 / 进行中 / 最近更新的记录。记录列表：只看一张表，可按字段筛选。嵌入：由多维表格插件渲染指定视图或图表（需已启用该插件）。")
+    new Setting(container).setName("表示方法")
+      .setDesc("「概要」では保管庫内のすべての表から、今日、期限切れ、まもなく期限、進行中、最近更新したレコードをまとめます。「レコード一覧」では1つの表を表示し、フィールドで絞り込めます。「埋め込み」では指定したビューやグラフを表示します。多次元テーブルプラグインを有効にしてください。")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ digest: "情报摘要（跨表格）", records: "单表记录列表", embed: "嵌入表格视图 / 图表" })
+        .addOptions({ digest: "概要（複数の表）", records: "1つの表のレコード一覧", embed: "表のビューやグラフを埋め込む" })
         .setValue(config.mode)
         .onChange((value) => {
           ctx.update({ mode: value === "embed" || value === "records" ? value : "digest" });
@@ -258,48 +259,48 @@ export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
         }));
 
     if (config.mode === "digest") {
-      addSectionHeading(container, "情报摘要设置");
+      addSectionHeading(container, "概要の設定");
       addPathSetting(container, ctx.app, {
-        name: "限定文件夹",
-        desc: "只扫描该文件夹下的 .duowei 表格；留空为全库（自动跳过备份表与微信收件箱表）。",
+        name: "対象フォルダ",
+        desc: "このフォルダ内の .duowei 形式の表だけを調べます。空欄なら保管庫全体が対象です。バックアップとWeChat受信箱の表は自動で除外します。",
         value: config.folder,
         suggest: { files: false, folders: true },
         onChange: (value) => ctx.update({ folder: value })
       });
       addTextareaSetting(container, {
-        name: "排除的表格",
-        desc: "一行一个 .duowei 路径或文件夹。",
+        name: "除外する表",
+        desc: ".duowei ファイルのパスまたはフォルダを1行に1つ入力します。",
         value: config.excludeTables.join("\n"),
         rows: 2,
         onChange: (value) => ctx.update({ excludeTables: toStringList(value, 50) })
       });
       addTextareaSetting(container, {
-        name: "计划日期字段名",
-        desc: "一行一个；留空时自动识别（截止 / 到期 / 开始 / 日期 …，跳过接收 / 创建 / 更新时间）。",
+        name: "予定日のフィールド名",
+        desc: "1行に1つ入力します。空欄なら「截止」「到期」「开始」「日期」などを自動検出し、受信日時、作成日時、更新日時は除外します。",
         value: config.dateFieldNames.join("\n"),
         rows: 2,
         onChange: (value) => ctx.update({ dateFieldNames: toStringList(value, 10) })
       });
       const sectionLabels: Array<[DigestSection, string]> = [
-        ["overdue", "已逾期"], ["today", "今天"], ["upcoming", "即将到期"], ["active", "进行中（状态字段）"], ["recent", "最近更新"]
+        ["overdue", "期限超過"], ["today", "今日"], ["upcoming", "まもなく期限"], ["active", "進行中（ステータスフィールド）"], ["recent", "更新が新しい順"]
       ];
       for (const [section, label] of sectionLabels) {
-        new Setting(container).setName(`显示「${label}」`)
+        new Setting(container).setName(`表示する項目「${label}」`)
           .addToggle((toggle) => toggle.setValue(config.sections.includes(section)).onChange((value) => {
             const next = config.sections.filter((item) => item !== section);
             if (value) next.push(section);
             ctx.update({ sections: next });
           }));
       }
-      addNumberSetting(container, { name: "即将到期：未来几天", value: config.upcomingDays, min: 0, max: 90, onChange: (value) => ctx.update({ upcomingDays: value }) });
-      addNumberSetting(container, { name: "已逾期：回看几天", value: config.overdueDays, min: 0, max: 365, step: 5, onChange: (value) => ctx.update({ overdueDays: value }) });
-      addNumberSetting(container, { name: "最近更新：几天内", value: config.recentDays, min: 0, max: 30, onChange: (value) => ctx.update({ recentDays: value }) });
-      addNumberSetting(container, { name: "每个分区最多条数", value: config.sectionLimit, min: 1, max: 30, onChange: (value) => ctx.update({ sectionLimit: value }) });
+      addNumberSetting(container, { name: "期限間近とする日数（今日から何日先まで）", value: config.upcomingDays, min: 0, max: 90, onChange: (value) => ctx.update({ upcomingDays: value }) });
+      addNumberSetting(container, { name: "期限切れの表示期間（過去何日分）", value: config.overdueDays, min: 0, max: 365, step: 5, onChange: (value) => ctx.update({ overdueDays: value }) });
+      addNumberSetting(container, { name: "最近の更新の表示期間（過去何日分）", value: config.recentDays, min: 0, max: 30, onChange: (value) => ctx.update({ recentDays: value }) });
+      addNumberSetting(container, { name: "セクションごとの最大表示件数", value: config.sectionLimit, min: 1, max: 30, onChange: (value) => ctx.update({ sectionLimit: value }) });
       return;
     }
 
     addPathSetting(container, ctx.app, {
-      name: "表格文件",
+      name: "表のファイル",
       value: config.path,
       placeholder: "xxx.duowei",
       suggest: { files: true, extensions: ["duowei"] },
@@ -314,7 +315,7 @@ export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
     if (config.path.trim() && !docCache.has(config.path.trim())) {
       void loadDoc(ctx.app, config.path.trim()).then(() => ctx.refresh());
     }
-    const fieldOptions: Record<string, string> = { "": "（不使用）" };
+    const fieldOptions: Record<string, string> = { "": "（使用しない）" };
     for (const field of doc?.fields ?? []) fieldOptions[field.name] = `${field.name}（${field.type}）`;
     const fieldDropdown = (name: string, desc: string, key: keyof DuoweiConfig, filter?: (field: DuoweiField) => boolean): void => {
       const options: Record<string, string> = { ...fieldOptions };
@@ -325,31 +326,31 @@ export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
       if (doc) {
         setting.addDropdown((dropdown) => dropdown.addOptions(options).setValue(String(config[key] ?? "")).onChange((value) => ctx.update({ [key]: value })));
       } else {
-        setting.addText((text) => text.setValue(String(config[key] ?? "")).setPlaceholder("字段名").onChange((value) => ctx.update({ [key]: value.trim() })));
+        setting.addText((text) => text.setValue(String(config[key] ?? "")).setPlaceholder("フィールド名").onChange((value) => ctx.update({ [key]: value.trim() })));
       }
     };
 
     if (config.mode === "embed") {
-      addSectionHeading(container, "嵌入设置");
-      const viewSetting = new Setting(container).setName("视图").setDesc("留空使用第一个视图。");
+      addSectionHeading(container, "埋め込み設定");
+      const viewSetting = new Setting(container).setName("ビュー").setDesc("空欄なら最初のビューを使います。");
       if (doc?.views?.length) {
-        const options: Record<string, string> = { "": "（默认视图）" };
+        const options: Record<string, string> = { "": "（既定のビュー）" };
         for (const view of doc.views) options[view.name] = `${view.name}（${view.type}）`;
         viewSetting.addDropdown((dropdown) => dropdown.addOptions(options).setValue(config.view).onChange((value) => ctx.update({ view: value })));
       } else {
         viewSetting.addText((text) => text.setValue(config.view).onChange((value) => ctx.update({ view: value.trim() })));
       }
-      new Setting(container).setName("仪表盘图表").setDesc("填写仪表盘视图里的图表标题即可只显示该图表；留空显示表格。")
+      new Setting(container).setName("ダッシュボードのグラフ").setDesc("ダッシュボードのグラフのタイトルを入力すると、そのグラフだけを表示します。空欄なら表を表示します。")
         .addText((text) => text.setValue(config.chart).onChange((value) => ctx.update({ chart: value.trim() })));
-      new Setting(container).setName("图表类型覆盖")
+      new Setting(container).setName("グラフの種類を変更")
         .addDropdown((dropdown) => dropdown
-          .addOptions({ "": "跟随图表设置", number: "数字", bar: "柱状图", pie: "饼图", line: "折线图" })
+          .addOptions({ "": "グラフの設定に従う", number: "数値", bar: "棒グラフ", pie: "円グラフ", line: "折れ線グラフ" })
           .setValue(config.chartType)
           .onChange((value) => ctx.update({ chartType: (["number", "bar", "pie", "line"].includes(value) ? value : "") as DuoweiConfig["chartType"] })));
-      addNumberSetting(container, { name: "最多行数", value: Math.min(100, config.limit), min: 1, max: 100, onChange: (value) => ctx.update({ limit: value }) });
+      addNumberSetting(container, { name: "最大行数", value: Math.min(100, config.limit), min: 1, max: 100, onChange: (value) => ctx.update({ limit: value }) });
       addTextareaSetting(container, {
-        name: "限定显示列",
-        desc: "一行一个字段名；留空显示视图前 6 列。",
+        name: "表示する列を絞り込む",
+        desc: "フィールド名を1行に1つ入力します。空欄ならビューの先頭6列を表示します。",
         value: config.fields.join("\n"),
         rows: 3,
         onChange: (value) => ctx.update({ fields: toStringList(value, 20) })
@@ -357,35 +358,35 @@ export const duoweiWidget: WidgetDefinition<DuoweiConfig> = {
       return;
     }
 
-    addSectionHeading(container, "记录列表设置");
-    if (!doc && config.path.trim()) container.createDiv({ cls: "setting-item-description", text: "正在读取表格字段…" });
-    fieldDropdown("标题字段", "每条记录显示的主文字；留空用表格的标题字段。", "titleField");
+    addSectionHeading(container, "レコード一覧の設定");
+    if (!doc && config.path.trim()) container.createDiv({ cls: "setting-item-description", text: "表のフィールドを読み込み中…" });
+    fieldDropdown("タイトルフィールド", "各レコードの見出しに使うフィールドです。空欄なら表のタイトルフィールドを使います。", "titleField");
     addTextareaSetting(container, {
-      name: "附加显示字段",
-      desc: doc ? `一行一个字段名，可选：${doc.fields.map((field) => field.name).join("、")}` : "一行一个字段名。",
+      name: "追加で表示するフィールド",
+      desc: doc ? `フィールド名を1行に1つ入力します。候補：${doc.fields.map((field) => field.name).join("、")}` : "フィールド名を1行に1つ入力します。",
       value: config.showFields.join("\n"),
       rows: 3,
       onChange: (value) => ctx.update({ showFields: toStringList(value, 10) })
     });
-    fieldDropdown("筛选字段", "按单选 / 多选 / 勾选 / 文本字段筛选。", "filterField");
+    fieldDropdown("絞り込みに使うフィールド", "単一選択、複数選択、チェックボックス、テキストの各フィールドで絞り込めます。", "filterField");
     const filterField = doc ? fieldByName(doc, config.filterField) : undefined;
-    const filterSetting = new Setting(container).setName("筛选值").setDesc("单选 / 多选填选项名；勾选填 true / false；文本按包含匹配。");
+    const filterSetting = new Setting(container).setName("絞り込む値").setDesc("単一選択と複数選択では選択肢の名前、チェックボックスでは true または false を入力します。テキストは部分一致で検索します。");
     if (filterField?.options?.length) {
-      const options: Record<string, string> = { "": "（任意）" };
+      const options: Record<string, string> = { "": "（指定なし）" };
       for (const option of filterField.options) options[option.name] = option.name;
       filterSetting.addDropdown((dropdown) => dropdown.addOptions(options).setValue(config.filterValue).onChange((value) => ctx.update({ filterValue: value })));
     } else {
       filterSetting.addText((text) => text.setValue(config.filterValue).onChange((value) => ctx.update({ filterValue: value.trim() })));
     }
-    fieldDropdown("日期字段", "配合下方日期范围，可做“今日日程”“本周到期”。", "dateField", (field) => ["date", "dateTime", "createdTime", "updatedTime", "text"].includes(field.type));
-    new Setting(container).setName("日期范围")
+    fieldDropdown("日付フィールド", "下の日付範囲と組み合わせると、「今日の予定」や「今週が期限」のレコードを表示できます。", "dateField", (field) => ["date", "dateTime", "createdTime", "updatedTime", "text"].includes(field.type));
+    new Setting(container).setName("日付範囲")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ all: "全部", today: "今天", week: "未来 7 天", upcoming: "今天及以后", overdue: "已过期" })
+        .addOptions({ all: "すべて", today: "今日", week: "今後7日間", upcoming: "今日以降", overdue: "期限切れ" })
         .setValue(config.dateRange)
         .onChange((value) => ctx.update({ dateRange: (["today", "week", "upcoming", "overdue"].includes(value) ? value : "all") as DuoweiConfig["dateRange"] })));
-    fieldDropdown("排序字段", "留空时按日期字段排序，再无则按更新时间倒序。", "sortField");
-    new Setting(container).setName("排序方向")
-      .addDropdown((dropdown) => dropdown.addOptions({ asc: "升序", desc: "降序" }).setValue(config.sortDir).onChange((value) => ctx.update({ sortDir: value === "desc" ? "desc" : "asc" })));
-    addNumberSetting(container, { name: "最多条数", value: config.limit, min: 1, max: 100, onChange: (value) => ctx.update({ limit: value }) });
+    fieldDropdown("並べ替えに使うフィールド", "空欄なら日付フィールドで並べ替えます。日付フィールドもなければ更新日時が新しい順に並べます。", "sortField");
+    new Setting(container).setName("並べ替えの順序")
+      .addDropdown((dropdown) => dropdown.addOptions({ asc: "昇順", desc: "降順" }).setValue(config.sortDir).onChange((value) => ctx.update({ sortDir: value === "desc" ? "desc" : "asc" })));
+    addNumberSetting(container, { name: "最大表示件数", value: config.limit, min: 1, max: 100, onChange: (value) => ctx.update({ limit: value }) });
   }
 };

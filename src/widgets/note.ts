@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Component, Keymap, MarkdownRenderer, Setting, TFile } from "obsidian";
 import { stripFrontmatter } from "../utils/vault";
 import { addPathSetting } from "../ui/settingHelpers";
@@ -14,8 +15,8 @@ const DEFAULTS: NoteConfig = { path: "", hideFrontmatter: true, heading: "" };
 
 export const noteWidget: WidgetDefinition<NoteConfig> = {
   kind: "note",
-  name: "笔记嵌入",
-  description: "把任意笔记（或其中某个标题下的内容）渲染在首页上，Dataview 等也能用。",
+  name: "ノートの埋め込み",
+  description: "ノート全体や指定した見出しの内容をホームに表示します。Dataview なども使えます。",
   icon: "file-text",
   accent: "#64748b",
   defaultSize: { w: 6, h: 6 },
@@ -28,7 +29,7 @@ export const noteWidget: WidgetDefinition<NoteConfig> = {
     const file = path ? app.vault.getAbstractFileByPath(path) : null;
     if (!(file instanceof TFile)) {
       ctx.setSubtitle("");
-      body.createDiv({ cls: "hp-empty", text: path ? `笔记不存在：${path}` : "点击右上角齿轮选择要嵌入的笔记" });
+      body.createDiv({ cls: "hp-empty", text: path ? `ノートが見つかりません：${path}` : "右上の歯車から埋め込むノートを選んでください" });
       return;
     }
     ctx.setSubtitle(file.basename);
@@ -36,7 +37,7 @@ export const noteWidget: WidgetDefinition<NoteConfig> = {
     try {
       source = await app.vault.cachedRead(file);
     } catch {
-      body.createDiv({ cls: "hp-empty", text: "读取失败" });
+      body.createDiv({ cls: "hp-empty", text: "読み込みに失敗しました" });
       return;
     }
     if (!ctx.isAlive()) return;
@@ -57,21 +58,21 @@ export const noteWidget: WidgetDefinition<NoteConfig> = {
       const href = link.dataset.href ?? link.getAttribute("href") ?? "";
       if (href) void app.workspace.openLinkText(href, file.path, Keymap.isModEvent(event));
     });
-    const openButton = body.createDiv({ cls: "hp-note-open", text: "打开笔记 ↗" });
+    const openButton = body.createDiv({ cls: "hp-note-open", text: "ノートを開く ↗" });
     openButton.addEventListener("click", (event) => void ctx.openPath(file.path, { event }));
   },
 
   renderSettings(container, ctx) {
     const { config } = ctx;
     addPathSetting(container, ctx.app, {
-      name: "笔记路径",
+      name: "ノートのパス",
       value: config.path,
       suggest: { files: true, extensions: ["md"] },
       onChange: (value) => ctx.update({ path: value })
     });
-    new Setting(container).setName("只显示某个标题下的内容").setDesc("填写标题文字（不含 #），留空渲染整篇。")
+    new Setting(container).setName("指定した見出しの内容だけを表示").setDesc("# を除いた見出しを入力します。空欄にすると全文を表示します。")
       .addText((text) => text.setValue(config.heading).onChange((value) => ctx.update({ heading: value })));
-    new Setting(container).setName("隐藏 frontmatter")
+    new Setting(container).setName("プロパティ（frontmatter）を非表示")
       .addToggle((toggle) => toggle.setValue(config.hideFrontmatter).onChange((value) => ctx.update({ hideFrontmatter: value })));
   }
 };

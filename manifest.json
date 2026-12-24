@@ -1,9 +1,9 @@
 {
 	"id": "home-pages",
-	"name": "Home Pages",
+	"name": "Home Pages 日本語版",
 	"version": "0.3.1",
 	"minAppVersion": "1.7.2",
-	"description": "Customizable homepage dashboard with greeting banners, recent notes, quick access, countdowns, pomodoro timer, daily quotes, habits, task kanban, and vault statistics.",
+	"description": "最近のノート、リンク、カウントダウン、ポモドーロ、習慣、タスク、保管庫の統計などを自由に配置できるホーム画面です。非公式の日本語版です。",
 	"author": "and",
 	"authorUrl": "https://peyote.info/",
 	"isDesktopOnly": false

@@ -1,3 +1,28 @@
+# Home Pages 日本語版（非公式）
+
+Obsidian のホーム画面に、最近のノートやよく使うリンク、タスクなどを並べられます。
+
+2026年12月24日、kuma8088 が and 氏の [Home Pages 0.3.1](https://github.com/jepicaju862-lab/home-pages/tree/2f98a7c44432a5e077977535f94093487417c735) をもとに、設定画面、ウィジェット、通知などの表示とプラグインの説明を日本語化しました。上流とは別に配布する非公式版です。[GPL-3.0-only](LICENSE) で配布します。
+
+既存の設定やノートの内容は翻訳しません。連携先のコマンド名、保存先、データの項目名などには原文が残ります。外部サービスが返す記事や引用文も原文のままです。
+
+## インストール
+
+Obsidian 1.7.2 以降に対応しています。**本家と同じプラグイン ID（home-pages）を使うため、併用はできません。** 本家の更新を適用すると日本語版が上書きされます。
+
+1. [日本語版のリリース](https://github.com/kuma8088/home-pages-ja/releases/latest) の Assets から `main.js`、`manifest.json`、`styles.css` をダウンロードします。
+2. Obsidian を終了します。すでに使っている場合は、保管庫の `.obsidian/plugins/home-pages/` を保管庫の外にバックアップします。
+3. 同じフォルダーに上記の3ファイルを置きます。フォルダーがなければ作成します。既存の `data.json` はそのまま残してください。
+4. Obsidian を開き、設定の「コミュニティプラグイン」で「Home Pages 日本語版」を有効にします。
+
+## ソースからビルドする
+
+リリースの Source code を展開し、Node.js 20 以降の環境で `npm ci`、`npm run build` を順に実行します。生成される `main.js` と、同じ階層にある `manifest.json`、`styles.css` を使います。日本語の表示文は `src/` 内の TypeScript で編集できます。
+
+以下は上流の README です。日本語版の導入と更新には上記の手順を使ってください。
+
+---
+
 [![English](https://img.shields.io/badge/Language-English-blue)](README.md)
 [![简体中文](https://img.shields.io/badge/Language-简体中文-red)](README.zh-CN.md)
 

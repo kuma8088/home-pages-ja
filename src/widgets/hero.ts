@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Setting, TFile, setIcon } from "obsidian";
 import { clockLabel, dateLabel, daysBetweenToday, greetingForHour, greetingIcon, isIsoDate } from "../utils/date";
 import { earliestVaultDay, getTagCount } from "../utils/vault";
@@ -48,14 +49,14 @@ const DEFAULTS: HeroConfig = {
   showCountdown: true,
   since: "",
   target: "",
-  targetLabel: "目标",
+  targetLabel: "目標",
   countdownMode: "until"
 };
 
 export const heroWidget: WidgetDefinition<HeroConfig> = {
   kind: "hero",
-  name: "欢迎横幅",
-  description: "问候语、实时时钟、天气、库龄与目标倒计时。",
+  name: "ウェルカムバナー",
+  description: "あいさつ、時計、天気、保管庫の利用日数、目標日までのカウントダウンを表示します。",
   icon: "sunrise",
   accent: "#7c3aed",
   defaultSize: { w: 12, h: 4 },
@@ -95,8 +96,8 @@ export const heroWidget: WidgetDefinition<HeroConfig> = {
     }
     if (config.showMeta) {
       const meta = left.createDiv({ cls: "hp-hero-meta" });
-      addMeta(meta, "file-text", `${app.vault.getMarkdownFiles().length.toLocaleString()} 篇笔记`);
-      addMeta(meta, "tag", `${getTagCount(app).toLocaleString()} 标签`);
+      addMeta(meta, "file-text", `${app.vault.getMarkdownFiles().length.toLocaleString()}件のノート`);
+      addMeta(meta, "tag", `${getTagCount(app).toLocaleString()}個のタグ`);
     }
 
     const wantWeather = config.showWeather && config.city.trim().length > 0;
@@ -122,7 +123,7 @@ export const heroWidget: WidgetDefinition<HeroConfig> = {
           line.createSpan({ cls: "hp-hero-weather-temp", text: `${weather.tempC}°` });
           line.createSpan({ cls: "hp-hero-weather-text", text: weather.text });
           const range = weather.high !== undefined && weather.low !== undefined ? ` · ${weather.low}~${weather.high}°` : "";
-          box.createDiv({ cls: "hp-hero-weather-meta", text: `体感 ${weather.feelsC}°${range} · ${weather.city}` });
+          box.createDiv({ cls: "hp-hero-weather-meta", text: `体感温度 ${weather.feelsC}°${range} · ${weather.city}` });
           // 按名称自动匹配到的位置记下来，之后直接按 id 取，不再每次解析地名。
           if (weather.resolved && !config.weatherLocation) {
             void ctx.saveConfig({ weatherLocation: weather.resolved.id, weatherLocationLabel: `${weather.resolved.name} · ${weather.resolved.detail}` });
@@ -136,19 +137,19 @@ export const heroWidget: WidgetDefinition<HeroConfig> = {
       const since = isIsoDate(config.since) ? config.since : earliestVaultDay(app);
       if (since) {
         const days = Math.max(0, -daysBetweenToday(since));
-        addChip(chips, "sprout", `已耕耘知识花园 ${days.toLocaleString()} 天`, `起算日 ${since}`);
+        addChip(chips, "sprout", `知識の庭を育て始めて${days.toLocaleString()}日`, `開始日 ${since}`);
       }
     }
     if (config.showCountdown && isIsoDate(config.target)) {
       const raw = daysBetweenToday(config.target);
-      const label = config.targetLabel.trim() || "目标";
+      const label = config.targetLabel.trim() || "目標";
       const text = config.countdownMode === "since"
-        ? `${label}已过去 ${Math.abs(raw)} 天`
+        ? `${label}経過日数 ${Math.abs(raw)}日`
         : raw < 0
-          ? `${label}已逾期 ${Math.abs(raw)} 天`
+          ? `${label}超過日数 ${Math.abs(raw)}日`
           : raw === 0
-            ? `${label}就是今天`
-            : `距${label}还有 ${raw} 天`;
+            ? `${label}いよいよ今日です`
+            : `目標「${label}」まであと${raw}日`;
       addChip(chips, "flag", text, config.target);
     }
     if (chips.childElementCount === 0) chips.remove();
@@ -156,49 +157,49 @@ export const heroWidget: WidgetDefinition<HeroConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    new Setting(container).setName("称呼").setDesc("问候语里显示的名字，留空只显示时段问候。")
+    new Setting(container).setName("呼び名").setDesc("あいさつに添える名前です。空欄にすると時間帯に合わせたあいさつだけを表示します。")
       .addText((text) => text.setValue(config.name).onChange((value) => ctx.update({ name: value })));
     addPathSetting(container, ctx.app, {
-      name: "横幅背景图",
-      desc: "库内图片路径，留空使用渐变背景。",
+      name: "バナーの背景画像",
+      desc: "保管庫内の画像のパスです。空欄にするとグラデーションを使います。",
       value: config.image,
       suggest: { files: true, extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif"] },
       onChange: (value) => ctx.update({ image: value })
     });
 
-    addSectionHeading(container, "显示内容");
+    addSectionHeading(container, "表示内容");
     const toggles: Array<[keyof HeroConfig, string]> = [
-      ["showGreeting", "问候语"],
-      ["showMeta", "笔记 / 标签数量"],
-      ["showClock", "实时时钟"],
-      ["showSeconds", "时钟显示秒"],
-      ["showVaultAge", "库龄徽章"],
-      ["showCountdown", "倒计时徽章"]
+      ["showGreeting", "あいさつ"],
+      ["showMeta", "ノート数とタグ数"],
+      ["showClock", "時計"],
+      ["showSeconds", "秒を表示"],
+      ["showVaultAge", "保管庫の利用日数バッジ"],
+      ["showCountdown", "カウントダウンバッジ"]
     ];
     for (const [key, label] of toggles) {
       new Setting(container).setName(label)
         .addToggle((toggle) => toggle.setValue(Boolean(config[key])).onChange((value) => ctx.update({ [key]: value })));
     }
 
-    addSectionHeading(container, "天气");
-    new Setting(container).setName("显示天气").setDesc("需要联网；数据 30 分钟缓存一次。")
+    addSectionHeading(container, "天気");
+    new Setting(container).setName("天気を表示").setDesc("インターネット接続が必要です。データは30分間キャッシュします。")
       .addToggle((toggle) => toggle.setValue(config.showWeather).onChange((value) => ctx.update({ showWeather: value })));
-    new Setting(container).setName("数据源")
-      .setDesc("中国气象局：国家站覆盖到县区，免密钥。Open-Meteo：全球，免密钥，中文县名需手动选站或填坐标。和风天气：需自己的 API Host 与 Key。")
+    new Setting(container).setName("データの取得元")
+      .setDesc("中国気象局は中国の県・区単位の観測所に対応し、キーは不要です。Open-Meteo は世界各地に対応し、キーは不要です。中国語の県名を使う場合は観測所を手動で選ぶか、座標を入力してください。QWeather には専用の API ホストと API キーが必要です。")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ cma: "中国气象局（默认）", openmeteo: "Open-Meteo", qweather: "和风天气" })
+        .addOptions({ cma: "中国気象局（既定）", openmeteo: "Open-Meteo", qweather: "QWeather" })
         .setValue(config.weatherSource)
         .onChange((value) => {
           ctx.update({ weatherSource: isWeatherSource(value) ? value : "cma", weatherLocation: "", weatherLocationLabel: "" });
           ctx.refresh();
         }));
     if (config.weatherSource === "qweather") {
-      new Setting(container).setName("和风 API Host").setDesc("控制台 → 设置里的专属地址，形如 abc123.xy.qweatherapi.com。")
+      new Setting(container).setName("QWeather の API ホスト").setDesc("管理画面の「設定」にある専用アドレスを入力します。例：abc123.xy.qweatherapi.com")
         .addText((text) => {
           text.setPlaceholder("xxx.qweatherapi.com").setValue(config.qweatherHost).onChange((value) => ctx.update({ qweatherHost: value.trim() }));
           text.inputEl.addClass("hp-setting-input-wide");
         });
-      new Setting(container).setName("和风 API Key")
+      new Setting(container).setName("QWeather の API キー")
         .addText((text) => {
           text.setValue(config.qweatherKey).onChange((value) => ctx.update({ qweatherKey: value.trim() }));
           text.inputEl.type = "password";
@@ -207,19 +208,19 @@ export const heroWidget: WidgetDefinition<HeroConfig> = {
     }
     renderCitySetting(container, ctx);
 
-    addSectionHeading(container, "库龄与倒计时");
+    addSectionHeading(container, "保管庫の利用日数とカウントダウン");
     addDateSetting(container, {
-      name: "库龄起算日",
-      desc: "留空时自动取库内最早文件的创建日期。",
+      name: "利用日数の起算日",
+      desc: "空欄にすると、保管庫内で最も古いファイルの作成日を使います。",
       value: config.since,
       onChange: (value) => ctx.update({ since: value })
     });
-    addDateSetting(container, { name: "目标日期", value: config.target, onChange: (value) => ctx.update({ target: value }) });
-    new Setting(container).setName("目标名称")
+    addDateSetting(container, { name: "目標日", value: config.target, onChange: (value) => ctx.update({ target: value }) });
+    new Setting(container).setName("目標名")
       .addText((text) => text.setValue(config.targetLabel).onChange((value) => ctx.update({ targetLabel: value })));
-    new Setting(container).setName("计时方向")
+    new Setting(container).setName("日数の数え方")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ until: "倒计时（还有 N 天）", since: "正计时（已过去 N 天）" })
+        .addOptions({ until: "カウントダウン（あとN日）", since: "カウントアップ（N日経過）" })
         .setValue(config.countdownMode)
         .onChange((value) => ctx.update({ countdownMode: value === "since" ? "since" : "until" })));
   }
@@ -239,12 +240,12 @@ function weatherQuery(config: HeroConfig): WeatherQuery {
 function renderCitySetting(container: HTMLElement, ctx: WidgetSettingsContext<HeroConfig>): void {
   const { config } = ctx;
   const hintBySource: Record<WeatherSource, string> = {
-    cma: "例如：安吉、平谷、朝阳；重名时写“辽宁 朝阳”。留空不显示天气。",
-    openmeteo: "例如：Tokyo、北京，或直接填坐标“30.63,119.71”。留空不显示天气。",
-    qweather: "例如：安吉、东城；重名时写“湖州 安吉”。留空不显示天气。"
+    cma: "例：安吉、平谷、朝阳。同名の地域がある場合は「辽宁 朝阳」のように入力します。空欄にすると天気を表示しません。",
+    openmeteo: "例：Tokyo、北京。「30.63,119.71」のように座標も指定できます。空欄にすると天気を表示しません。",
+    qweather: "例：安吉、东城。同名の地域がある場合は「湖州 安吉」のように入力します。空欄にすると天気を表示しません。"
   };
   let input: HTMLInputElement | null = null;
-  const setting = new Setting(container).setName("城市 / 区县").setDesc(hintBySource[config.weatherSource]);
+  const setting = new Setting(container).setName("都市・区・県").setDesc(hintBySource[config.weatherSource]);
   setting.addText((text) => {
     input = text.inputEl;
     text.setValue(config.city).onChange((value) => {
@@ -258,16 +259,16 @@ function renderCitySetting(container: HTMLElement, ctx: WidgetSettingsContext<He
       void search();
     });
   });
-  setting.addButton((button) => button.setButtonText("查找").onClick(() => void search()));
+  setting.addButton((button) => button.setButtonText("検索").onClick(() => void search()));
 
   const status = container.createDiv({ cls: "hp-weather-status" });
   const list = container.createDiv({ cls: "hp-weather-candidates" });
   const paintStatus = (): void => {
     const draft = ctx.config;
     status.setText(draft.weatherLocation
-      ? `已选定：${draft.weatherLocationLabel || draft.weatherLocation}`
+      ? `選択中：${draft.weatherLocationLabel || draft.weatherLocation}`
       : draft.city
-        ? "未选定站点：会按名字自动匹配第一个结果，点“查找”可以手动挑选。"
+        ? "観測所が未選択のため、名前で検索した最初の候補を使います。「検索」で手動でも選べます。"
         : "");
   };
   paintStatus();
@@ -276,17 +277,17 @@ function renderCitySetting(container: HTMLElement, ctx: WidgetSettingsContext<He
     const text = (input?.value ?? ctx.config.city).trim();
     list.empty();
     if (!text) {
-      status.setText("先输入城市 / 区县名。");
+      status.setText("都市・区・県の名前を入力してください。");
       return;
     }
-    status.setText("查找中…");
+    status.setText("検索中…");
     try {
       const results = await searchWeatherLocations(weatherQuery(ctx.config), text);
       if (results.length === 0) {
-        status.setText("没找到。试试不带“县 / 区”，或换上一级城市名。");
+        status.setText("見つかりませんでした。「县」「区」を省くか、上位の都市名で検索してください。");
         return;
       }
-      status.setText("点一个选定：");
+      status.setText("候補を選んでください：");
       for (const item of results) {
         const pill = list.createEl("button", { cls: "hp-pill hp-weather-candidate", attr: { type: "button" } });
         pill.createSpan({ cls: "hp-weather-candidate-name", text: item.name });
@@ -300,7 +301,7 @@ function renderCitySetting(container: HTMLElement, ctx: WidgetSettingsContext<He
         });
       }
     } catch (error) {
-      status.setText(`查找失败：${error instanceof Error ? error.message : String(error)}`);
+      status.setText(`検索に失敗しました：${error instanceof Error ? error.message : String(error)}`);
     }
   }
 }

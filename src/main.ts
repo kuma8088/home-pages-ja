@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Notice, Plugin, WorkspaceLeaf } from "obsidian";
 import { DEFAULT_SETTINGS, HomePagesSettingTab, createDefaultPage, sanitizeSettings } from "./settings";
 import { createWidgetInstance } from "./widgets/registry";
@@ -25,11 +26,11 @@ export default class HomePagesPlugin extends Plugin {
     resumePomodoroTimers(this);
 
     this.registerView(VIEW_TYPE_HOME, (leaf) => new HomeView(leaf, this));
-    this.addRibbonIcon("home", "打开首页", () => void this.openHome());
-    this.addCommand({ id: "open-home", name: "打开首页", callback: () => void this.openHome() });
+    this.addRibbonIcon("home", "ホームを開く", () => void this.openHome());
+    this.addCommand({ id: "open-home", name: "ホームを開く", callback: () => void this.openHome() });
     this.addCommand({
       id: "toggle-edit-layout",
-      name: "编辑首页布局",
+      name: "ホームのレイアウトを編集",
       checkCallback: (checking) => {
         const view = this.getActiveHomeView();
         if (!view) return false;
@@ -39,7 +40,7 @@ export default class HomePagesPlugin extends Plugin {
     });
     this.addCommand({
       id: "next-page",
-      name: "切换到下一个首页页面",
+      name: "次のホームに切り替える",
       checkCallback: (checking) => {
         const view = this.getActiveHomeView();
         if (!view || this.settings.pages.length < 2) return false;
@@ -53,21 +54,21 @@ export default class HomePagesPlugin extends Plugin {
     });
     this.addCommand({
       id: "add-source-widgets",
-      name: "把「待办与日程 / 批注与复习 / 微信收件」加入当前首页",
+      name: "「タスクと予定」「注釈と復習」「WeChat受信箱」をホームに追加",
       callback: () => void this.addSourceWidgets()
     });
     this.addCommand({
       id: "paste-custom-widget",
-      name: "粘贴代码新建自定义组件",
+      name: "コードを貼り付けてウィジェットを作成",
       callback: () => new PasteWidgetModal(this.app, this).open()
     });
     this.addCommand({
       id: "delete-custom-widget",
-      name: "删除自定义组件",
+      name: "カスタムウィジェットを削除",
       callback: () => {
         const widgets = this.customWidgetManager.getLoadedWidgets();
         if (widgets.length === 0) {
-          new Notice("当前没有已载入的自定义组件");
+          new Notice("読み込み済みのカスタムウィジェットはありません");
           return;
         }
         if (widgets.length === 1) {
@@ -142,7 +143,7 @@ export default class HomePagesPlugin extends Plugin {
   /** 老布局升级：把三个数据源组件补到当前页（已存在的跳过）。 */
   async addSourceWidgets(): Promise<void> {
     const page = this.getActivePage();
-    const wanted: Array<[WidgetKind, string]> = [["duowei", "待办与日程"], ["annotations", "批注与复习"], ["wechat", "微信收件"]];
+    const wanted: Array<[WidgetKind, string]> = [["duowei", "タスクと予定"], ["annotations", "注釈と復習"], ["wechat", "WeChat 受信トレイ"]];
     let added = 0;
     for (const [kind, title] of wanted) {
       if (page.widgets.some((widget) => widget.kind === kind)) continue;
@@ -151,7 +152,7 @@ export default class HomePagesPlugin extends Plugin {
     }
     await this.saveSettings();
     this.refreshViews();
-    new Notice(added > 0 ? `已加入 ${added} 个组件，可在“编辑布局”里调整位置` : "这三个组件已经在当前页上了");
+    new Notice(added > 0 ? `追加したウィジェットは${added}件です。「レイアウトを編集」で位置を変えられます。` : "3つともこのページに追加済みです");
   }
 
   openSettings(): void {

@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Notice, Setting, normalizePath, setIcon } from "obsidian";
 import { formatRelativeTime } from "../utils/date";
 import { basenameOf } from "../utils/vault";
@@ -85,12 +86,12 @@ interface CardsFile {
 type RecordType = "handwriting" | "text" | "md-source" | "standalone" | "collected" | "other";
 
 const TYPE_META: Record<RecordType, { label: string; icon: string }> = {
-  handwriting: { label: "手写", icon: "pen-tool" },
-  text: { label: "文本", icon: "highlighter" },
+  handwriting: { label: "手書き", icon: "pen-tool" },
+  text: { label: "テキスト", icon: "highlighter" },
   "md-source": { label: "原文", icon: "file-text" },
-  standalone: { label: "手写笔记", icon: "notebook-pen" },
-  collected: { label: "收藏", icon: "bookmark" },
-  other: { label: "批注", icon: "sticky-note" }
+  standalone: { label: "手書きノート", icon: "notebook-pen" },
+  collected: { label: "お気に入り", icon: "bookmark" },
+  other: { label: "注釈", icon: "sticky-note" }
 };
 
 export interface AnnotationItem {
@@ -213,7 +214,7 @@ export async function loadAnnotations(app: App, config: AnnotationsConfig): Prom
       }
     }
     if (!text && cardPath) text = basenameOf(cardPath);
-    if (!text) text = `${TYPE_META[type].label}批注`;
+    if (!text) text = `${TYPE_META[type].label}注釈`;
     items.push({
       key,
       type,
@@ -260,7 +261,7 @@ export async function loadAnnotations(app: App, config: AnnotationsConfig): Prom
     if (review.history?.some((event) => typeof event.at === "number" && event.at >= questionDayStart.getTime() && event.at <= endOfToday.getTime() && event.undoneAt === undefined)) reviewedToday += 1;
     questionItems.push({
       id,
-      stem: (question.stem ?? "待补充题干").replace(/\s+/g, " ").trim().slice(0, 220),
+      stem: (question.stem ?? "問題文が未入力です").replace(/\s+/g, " ").trim().slice(0, 220),
       questionType: question.questionType ?? "unknown",
       subject: question.subject ?? "",
       difficulty: Math.min(5, Math.max(0, Number(question.difficulty) || 0)),
@@ -312,7 +313,7 @@ function openCenter(ctx: WidgetContext<AnnotationsConfig>, which: "center" | "ca
   const names = which === "center" ? ["annotation center", "批注中心"] : ["card favorites", "卡片收藏"];
   const id = findCommandId(ctx.app, { pluginId: ctx.config.pluginId, nameIncludes: names })
     ?? findCommandId(ctx.app, { nameIncludes: names });
-  if (!id || !runCommand(ctx.app, id)) new Notice("未找到 Mobile Ink Annotation Pro 的命令，请确认插件已启用");
+  if (!id || !runCommand(ctx.app, id)) new Notice("Mobile Ink Annotation Proのコマンドが見つかりません。プラグインが有効か確認してください");
 }
 
 type InkBridge = {
@@ -345,11 +346,11 @@ function openQuestionAction(ctx: WidgetContext<AnnotationsConfig>, action: "new"
   const bridge = getInkBridge(ctx);
   if (bridge?.openAnnotationCenter) void bridge.openAnnotationCenter({ reveal: true });
   else openCenter(ctx, "center");
-  if (action === "new") new Notice("已打开题库，请点击“新建题目”开始录入");
+  if (action === "new") new Notice("問題集を開きました。「問題を作成」をクリックして入力を始めてください");
 }
 
 function questionTypeLabel(type: string): string {
-  return ({ "single-choice": "单选", "multi-choice": "多选", judge: "判断", "fill-blank": "填空", "short-answer": "简答", calculation: "计算", case: "案例" } as Record<string, string>)[type] ?? "题目";
+  return ({ "single-choice": "単一選択", "multi-choice": "複数選択", judge: "正誤", "fill-blank": "穴埋め", "short-answer": "短答", calculation: "計算", case: "事例" } as Record<string, string>)[type] ?? "問題";
 }
 
 // ---- 面板：批注 -------------------------------------------------------------
@@ -358,10 +359,10 @@ function renderAnnotationPanel(wrap: HTMLElement, ctx: WidgetContext<Annotations
   const { app, config } = ctx;
   if (config.showStats) {
     const stats = wrap.createDiv({ cls: "hp-kpis" });
-    renderKpi(stats, { value: data.inbox, label: "收件箱待处理", tone: 2, icon: "inbox", onClick: () => void ctx.saveConfig({ status: "inbox" }).then(() => ctx.rerender()) });
-    renderKpi(stats, { value: data.todayNew, label: "今日新增批注", tone: 1, icon: "sparkles" });
-    renderKpi(stats, { value: data.cards, label: "收藏卡片", tone: 3, icon: "bookmark", onClick: () => openCenter(ctx, "cards") });
-    renderKpi(stats, { value: data.archived, label: "已归档", tone: 0, icon: "archive", onClick: () => void ctx.saveConfig({ status: "archived" }).then(() => ctx.rerender()) });
+    renderKpi(stats, { value: data.inbox, label: "受信箱の未処理分", tone: 2, icon: "inbox", onClick: () => void ctx.saveConfig({ status: "inbox" }).then(() => ctx.rerender()) });
+    renderKpi(stats, { value: data.todayNew, label: "今日追加した注釈", tone: 1, icon: "sparkles" });
+    renderKpi(stats, { value: data.cards, label: "お気に入りのカード", tone: 3, icon: "bookmark", onClick: () => openCenter(ctx, "cards") });
+    renderKpi(stats, { value: data.archived, label: "アーカイブ済み", tone: 0, icon: "archive", onClick: () => void ctx.saveConfig({ status: "archived" }).then(() => ctx.rerender()) });
   }
 
   const filters = wrap.createDiv({ cls: "hp-filter-row" });
@@ -369,7 +370,7 @@ function renderAnnotationPanel(wrap: HTMLElement, ctx: WidgetContext<Annotations
   for (const status of ["inbox", "archived", "all"] as const) {
     const button = segmented.createEl("button", {
       cls: `hp-segment${config.status === status ? " is-active" : ""}`,
-      text: status === "all" ? "全部" : status === "inbox" ? "收件箱" : "已归档",
+      text: status === "all" ? "すべて" : status === "inbox" ? "受信箱" : "アーカイブ済み",
       attr: { type: "button" }
     });
     button.addEventListener("click", () => {
@@ -379,7 +380,7 @@ function renderAnnotationPanel(wrap: HTMLElement, ctx: WidgetContext<Annotations
   }
   for (const collection of data.collections) {
     const active = config.collection === collection.id || config.collection === collection.name;
-    const chip = filters.createDiv({ cls: `hp-annot-collection${active ? " is-active" : ""}`, attr: { title: `只看集合「${collection.name}」` } });
+    const chip = filters.createDiv({ cls: `hp-annot-collection${active ? " is-active" : ""}`, attr: { title: `表示中のコレクション「${collection.name}」` } });
     if (collection.color) chip.style.setProperty("--hp-chip-color", collection.color);
     setIcon(chip.createSpan({ cls: "hp-annot-collection-icon" }), collection.icon || "folder");
     chip.createSpan({ text: `${collection.name} ${collection.count}` });
@@ -393,7 +394,7 @@ function renderAnnotationPanel(wrap: HTMLElement, ctx: WidgetContext<Annotations
     .slice(0, config.limit);
   const list = wrap.createDiv({ cls: "hp-annot-list" });
   if (items.length === 0) {
-    renderEmpty(list, { icon: "check-circle-2", text: config.status === "inbox" ? "收件箱已清空，今天没有待处理的批注" : "没有符合条件的批注" });
+    renderEmpty(list, { icon: "check-circle-2", text: config.status === "inbox" ? "受信箱は空です。今日処理する注釈はありません" : "条件に合う注釈はありません" });
     return;
   }
   for (const item of items) {
@@ -416,13 +417,13 @@ function renderAnnotationPanel(wrap: HTMLElement, ctx: WidgetContext<Annotations
     for (const name of item.collections.slice(0, 2)) meta.createSpan({ cls: "hp-annot-tag is-collection", text: name });
     if (item.hasAi) meta.createSpan({ cls: "hp-annot-tag is-ai", text: "AI" });
     if (item.cardPath) {
-      const card = meta.createSpan({ cls: "hp-annot-tag is-card", text: "卡片" });
+      const card = meta.createSpan({ cls: "hp-annot-tag is-card", text: "カード" });
       card.addEventListener("click", (event) => {
         event.stopPropagation();
         void ctx.openPath(item.cardPath as string, { event });
       });
     }
-    if (item.status === "archived") meta.createSpan({ cls: "hp-annot-tag is-archived", text: "已归档" });
+    if (item.status === "archived") meta.createSpan({ cls: "hp-annot-tag is-archived", text: "アーカイブ済み" });
     if (item.time) meta.createSpan({ cls: "hp-annot-time", text: formatRelativeTime(item.time) });
     row.addEventListener("click", (event) => {
       if (item.openTarget && "link" in item.openTarget) {
@@ -445,48 +446,48 @@ function renderReviewPanel(wrap: HTMLElement, ctx: WidgetContext<AnnotationsConf
   const questionItems = data.questionItems;
   if (config.showStats) {
     const stats = wrap.createDiv({ cls: "hp-kpis" });
-    renderKpi(stats, { value: data.due, label: "今日待复习", tone: 0, icon: "brain", onClick: () => openQuestionAction(ctx, "review"), title: "开始今日复习" });
-    renderKpi(stats, { value: data.newQuestions, label: "新题", tone: 1, icon: "sparkles" });
-    renderKpi(stats, { value: data.hardQuestions, label: "难题", tone: 2, icon: "flame" });
-    renderKpi(stats, { value: data.masteredQuestions, label: `已掌握 · 共 ${data.questions} 题`, tone: 3, icon: "trophy" });
+    renderKpi(stats, { value: data.due, label: "今日の復習", tone: 0, icon: "brain", onClick: () => openQuestionAction(ctx, "review"), title: "今日の復習を始める" });
+    renderKpi(stats, { value: data.newQuestions, label: "新しい問題", tone: 1, icon: "sparkles" });
+    renderKpi(stats, { value: data.hardQuestions, label: "難問", tone: 2, icon: "flame" });
+    renderKpi(stats, { value: data.masteredQuestions, label: `習得済み · 全${data.questions}問`, tone: 3, icon: "trophy" });
   }
 
   const actions = wrap.createDiv({ cls: "hp-review-actions" });
   const start = actions.createEl("button", { cls: "hp-button mod-cta", attr: { type: "button" } });
   setIcon(start.createSpan({ cls: "hp-button-icon" }), "play");
-  start.createSpan({ text: data.due > 0 ? `开始今日复习 · ${data.due}` : "打开题库" });
+  start.createSpan({ text: data.due > 0 ? `今日の復習を始める · ${data.due}` : "問題集を開く" });
   start.addEventListener("click", () => openQuestionAction(ctx, "review"));
   const add = actions.createEl("button", { cls: "hp-button hp-button-quiet", attr: { type: "button" } });
   setIcon(add.createSpan({ cls: "hp-button-icon" }), "plus");
-  add.createSpan({ text: "新增题目" });
+  add.createSpan({ text: "問題を追加" });
   add.addEventListener("click", () => openQuestionAction(ctx, "new"));
   // 今日进度：已复习 / (已复习 + 待复习)。
   const done = data.reviewedToday;
   const total = done + data.due;
-  const progress = actions.createDiv({ cls: "hp-review-progress", attr: { title: `今日已复习 ${done} 次，还有 ${data.due} 题到期` } });
+  const progress = actions.createDiv({ cls: "hp-review-progress", attr: { title: `今日の復習は${done}回、残り${data.due}問が復習時期です` } });
   const track = progress.createDiv({ cls: "hp-review-progress-track" });
   track.createDiv({ cls: "hp-review-progress-fill" }).style.width = `${total > 0 ? Math.round((done / total) * 100) : 0}%`;
-  progress.createSpan({ cls: "hp-review-progress-text", text: total > 0 ? `${done} / ${total}` : "今日无到期" });
+  progress.createSpan({ cls: "hp-review-progress-text", text: total > 0 ? `${done} / ${total}` : "今日復習する問題はありません" });
 
   const reviewable = questionItems.filter((item) => item.verified && !item.mastered && item.state !== "suspended");
   const pool = reviewable.length > 0 ? reviewable : questionItems;
   const daily = pool.length > 0 ? pool[new Date().getDate() % pool.length] : undefined;
   const body = wrap.createDiv({ cls: "hp-review-body" });
   if (!daily) {
-    renderEmpty(body, { icon: "brain", text: "题库还没有题目。", action: { label: "创建第一道题", onClick: () => openQuestionAction(ctx, "new") } });
+    renderEmpty(body, { icon: "brain", text: "問題集はまだ空です。", action: { label: "最初の問題を作成", onClick: () => openQuestionAction(ctx, "new") } });
     return;
   }
-  const feature = body.createDiv({ cls: "hp-question-feature is-clickable", attr: { role: "button", tabindex: "0", title: "打开题目" } });
+  const feature = body.createDiv({ cls: "hp-question-feature is-clickable", attr: { role: "button", tabindex: "0", title: "問題を開く" } });
   const eyebrow = feature.createDiv({ cls: "hp-question-eyebrow" });
   setIcon(eyebrow.createSpan({ cls: "hp-question-eyebrow-icon" }), "lightbulb");
-  eyebrow.createSpan({ text: "每日一题" });
+  eyebrow.createSpan({ text: "今日の一問" });
   feature.createDiv({ cls: "hp-question-stem", text: daily.stem });
   const meta = feature.createDiv({ cls: "hp-question-meta" });
   meta.createSpan({ cls: "hp-question-chip", text: questionTypeLabel(daily.questionType) });
   if (daily.subject) meta.createSpan({ cls: "hp-question-chip", text: daily.subject });
   if (daily.difficulty > 0) meta.createSpan({ cls: "hp-question-difficulty", text: "★".repeat(daily.difficulty) + "☆".repeat(Math.max(0, 5 - daily.difficulty)) });
   if (daily.sourceLabel) meta.createSpan({ cls: "hp-question-source", text: daily.sourceLabel });
-  meta.createSpan({ cls: "hp-question-open", text: "查看题目 →" });
+  meta.createSpan({ cls: "hp-question-open", text: "問題を見る →" });
   const open = (): void => openQuestion(ctx, daily.id);
   feature.addEventListener("click", open);
   feature.addEventListener("keydown", (event) => {
@@ -503,14 +504,14 @@ function renderReviewPanel(wrap: HTMLElement, ctx: WidgetContext<AnnotationsConf
   if (hard.length > 0) {
     const head = body.createDiv({ cls: "hp-review-list-head" });
     setIcon(head.createSpan({ cls: "hp-review-list-head-icon" }), "flame");
-    head.createSpan({ text: "难题" });
+    head.createSpan({ text: "難問" });
     head.createSpan({ cls: "hp-review-list-head-count", text: `${data.hardQuestions}` });
     for (const question of hard) {
       const row = body.createDiv({ cls: "hp-question-mini is-clickable", attr: { role: "button", tabindex: "0" } });
       row.createDiv({ cls: "hp-question-mini-stem", text: question.stem });
       const rowMeta = row.createDiv({ cls: "hp-question-mini-meta" });
       if (question.difficulty > 0) rowMeta.createSpan({ cls: "hp-question-difficulty", text: "★".repeat(question.difficulty) });
-      if (question.lapses > 0) rowMeta.createSpan({ text: `遗忘 ${question.lapses} 次` });
+      if (question.lapses > 0) rowMeta.createSpan({ text: `忘れた回数：${question.lapses}回` });
       rowMeta.createSpan({ text: questionTypeLabel(question.questionType) });
       row.addEventListener("click", () => openQuestion(ctx, question.id));
     }
@@ -519,8 +520,8 @@ function renderReviewPanel(wrap: HTMLElement, ctx: WidgetContext<AnnotationsConf
 
 export const annotationsWidget: WidgetDefinition<AnnotationsConfig> = {
   kind: "annotations",
-  name: "批注与复习",
-  description: "Mobile Ink Annotation：今日待复习题数、收件箱待处理、今日新增，以及最近批注（缩略图 / OCR 文字 / 标签 / 卡片）。",
+  name: "注釈と復習",
+  description: "Mobile Ink Annotationの今日の復習問題数、受信箱の未処理件数、今日追加した注釈数、最近の注釈（サムネイル、OCRテキスト、タグ、カード）を表示します。",
   icon: "highlighter",
   accent: "#f59e0b",
   defaultSize: { w: 6, h: 7 },
@@ -542,25 +543,25 @@ export const annotationsWidget: WidgetDefinition<AnnotationsConfig> = {
     // 批注数据可能位于 .obsidian 下（无 vault 事件），定时刷新兜底。
     ctx.registerInterval(() => ctx.rerender(), 5 * 60 * 1000);
     if (!data.ready) {
-      ctx.setSubtitle("未找到数据");
+      ctx.setSubtitle("データが見つかりません");
       renderEmpty(body, {
         icon: "highlighter",
-        text: "未读取到批注中心数据：请确认已安装 Mobile Ink Annotation Pro 并打开过批注中心，或在设置里指定数据目录。",
-        action: { label: "打开批注中心", onClick: () => openCenter(ctx, "center") }
+        text: "注釈センターのデータを読み込めません。Mobile Ink Annotation Proをインストールして注釈センターを一度開くか、設定でデータフォルダを指定してください。",
+        action: { label: "注釈センターを開く", onClick: () => openCenter(ctx, "center") }
       });
       return;
     }
-    ctx.setSubtitle(`收件箱 ${data.inbox} · 待复习 ${data.due}`);
-    ctx.addHeaderAction("bookmark", "卡片收藏夹", () => openCenter(ctx, "cards"));
-    ctx.addHeaderAction("external-link", "打开批注中心", () => openCenter(ctx, "center"));
+    ctx.setSubtitle(`受信箱 ${data.inbox} · 要復習 ${data.due}`);
+    ctx.addHeaderAction("bookmark", "お気に入りカードのフォルダ", () => openCenter(ctx, "cards"));
+    ctx.addHeaderAction("external-link", "注釈センターを開く", () => openCenter(ctx, "center"));
     const wrap = body.createDiv({ cls: "hp-annot" });
 
     // 顶部：批注 / 复习 两个面板切换（记住上次选择）。
     const panel = config.panel === "review" ? "review" : "annotations";
     const switcher = wrap.createDiv({ cls: "hp-annot-switch" });
     const tabs: Array<[AnnotationsConfig["panel"], string, string, number]> = [
-      ["annotations", "highlighter", "批注", data.inbox],
-      ["review", "brain", "复习", data.due]
+      ["annotations", "highlighter", "注釈", data.inbox],
+      ["review", "brain", "復習", data.due]
     ];
     for (const [key, icon, label, count] of tabs) {
       const tab = switcher.createEl("button", { cls: `hp-annot-tab${panel === key ? " is-active" : ""}`, attr: { type: "button" } });
@@ -582,49 +583,49 @@ export const annotationsWidget: WidgetDefinition<AnnotationsConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    new Setting(container).setName("默认面板")
+    new Setting(container).setName("既定のパネル")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ annotations: "批注", review: "复习（题库）" })
+        .addOptions({ annotations: "注釈", review: "復習（問題集）" })
         .setValue(config.panel)
         .onChange((value) => ctx.update({ panel: value === "review" ? "review" : "annotations" })));
-    new Setting(container).setName("显示统计磁贴")
+    new Setting(container).setName("集計結果をタイルで表示")
       .addToggle((toggle) => toggle.setValue(config.showStats).onChange((value) => ctx.update({ showStats: value })));
-    new Setting(container).setName("显示批注列表")
+    new Setting(container).setName("注釈一覧を表示")
       .addToggle((toggle) => toggle.setValue(config.showList).onChange((value) => ctx.update({ showList: value })));
-    new Setting(container).setName("显示缩略图")
+    new Setting(container).setName("サムネイルを表示")
       .addToggle((toggle) => toggle.setValue(config.showPreview).onChange((value) => ctx.update({ showPreview: value })));
-    new Setting(container).setName("默认状态筛选")
+    new Setting(container).setName("既定のステータスフィルター")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ inbox: "收件箱", archived: "已归档", all: "全部" })
+        .addOptions({ inbox: "受信箱", archived: "アーカイブ済み", all: "すべて" })
         .setValue(config.status)
         .onChange((value) => ctx.update({ status: value === "inbox" || value === "archived" ? value : "all" })));
-    new Setting(container).setName("只看集合").setDesc("填集合 id 或名称（如 错题 / 收藏），留空显示全部。")
+    new Setting(container).setName("コレクションで絞り込む").setDesc("コレクションのIDまたは名前（例：間違えた問題、お気に入り）を入力します。空欄ならすべて表示します。")
       .addText((text) => text.setValue(config.collection).onChange((value) => ctx.update({ collection: value.trim() })));
-    new Setting(container).setName("排序依据")
+    new Setting(container).setName("並べ替えの基準")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ updatedAt: "最近更新", createdAt: "最近创建" })
+        .addOptions({ updatedAt: "更新が新しい順", createdAt: "作成が新しい順" })
         .setValue(config.sortBy)
         .onChange((value) => ctx.update({ sortBy: value === "createdAt" ? "createdAt" : "updatedAt" })));
-    addNumberSetting(container, { name: "最多条数", value: config.limit, min: 1, max: 50, onChange: (value) => ctx.update({ limit: value }) });
+    addNumberSetting(container, { name: "最大表示件数", value: config.limit, min: 1, max: 50, onChange: (value) => ctx.update({ limit: value }) });
 
-    addSectionHeading(container, "数据来源");
-    new Setting(container).setName("插件 id").setDesc("默认 mobile-ink-annotation-pro；目录留空时会从该插件的 data.json 读取自定义数据目录。")
+    addSectionHeading(container, "データソース");
+    new Setting(container).setName("プラグインID").setDesc("既定値は mobile-ink-annotation-pro です。フォルダが空欄の場合、このプラグインの data.json からデータの保存先を読み取ります。")
       .addText((text) => text.setValue(config.pluginId).onChange((value) => ctx.update({ pluginId: value.trim() })));
     addPathSetting(container, ctx.app, {
-      name: "批注中心目录",
-      desc: "包含 index.json / question-bank.json 的目录，留空自动检测。",
+      name: "注釈センターのフォルダ",
+      desc: "index.json と question-bank.json があるフォルダです。空欄なら自動検出します。",
       value: config.centerFolder,
       suggest: { files: false, folders: true },
       onChange: (value) => ctx.update({ centerFolder: value })
     });
     addPathSetting(container, ctx.app, {
-      name: "原文批注目录",
+      name: "原文の注釈フォルダ",
       value: config.mdSourceFolder,
       suggest: { files: false, folders: true },
       onChange: (value) => ctx.update({ mdSourceFolder: value })
     });
     addPathSetting(container, ctx.app, {
-      name: "卡片收藏目录",
+      name: "お気に入りカードのフォルダ",
       value: config.cardsFolder,
       suggest: { files: false, folders: true },
       onChange: (value) => ctx.update({ cardsFolder: value })

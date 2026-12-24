@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Notice, Setting, TFile, setIcon } from "obsidian";
 import { formatRelativeTime } from "../utils/date";
 import { findCommandId, runCommand } from "../utils/plugins";
@@ -96,9 +97,9 @@ interface SourceResult {
 }
 
 const SOURCE_META: Record<ItemSource, { label: string; icon: string; tone: string }> = {
-  duowei: { label: "多维", icon: "list-checks", tone: "blue" },
-  annotations: { label: "批注", icon: "highlighter", tone: "amber" },
-  wechat: { label: "微信", icon: "message-circle", tone: "green" }
+  duowei: { label: "多次元", icon: "list-checks", tone: "blue" },
+  annotations: { label: "注釈", icon: "highlighter", tone: "amber" },
+  wechat: { label: "WeChat", icon: "message-circle", tone: "green" }
 };
 
 async function loadDuowei(app: App, path: string): Promise<DuoweiDoc | null> {
@@ -188,7 +189,7 @@ async function loadWechatJournalInsights(ctx: WidgetContext<InsightsConfig>): Pr
     source: "wechat",
     title: item.text,
     summary: item.notePath ? item.notePath.replace(/\.md$/i, "") : "",
-    labels: [item.attachments.length > 0 ? item.attachments.length + " 个附件" : ""].filter(Boolean),
+    labels: [item.attachments.length > 0 ? item.attachments.length + "件の添付ファイル" : ""].filter(Boolean),
     time: item.receivedAt,
     rank: 2,
     sortValue: -item.receivedAt,
@@ -221,7 +222,7 @@ function annotationConfig(config: InsightsConfig): AnnotationsConfig {
 function openAnnotationCenter(ctx: WidgetContext<InsightsConfig>): void {
   const options = { pluginId: ctx.config.annotationPluginId, nameIncludes: ["annotation center", "批注中心"] };
   const id = findCommandId(ctx.app, options) ?? findCommandId(ctx.app, { nameIncludes: options.nameIncludes });
-  if (!id || !runCommand(ctx.app, id)) new Notice("未找到批注中心命令，请确认手写批注插件已启用");
+  if (!id || !runCommand(ctx.app, id)) new Notice("注釈センターのコマンドが見つかりません。手書き注釈プラグインが有効か確認してください");
 }
 
 async function loadAnnotationInsights(ctx: WidgetContext<InsightsConfig>): Promise<SourceResult> {
@@ -230,7 +231,7 @@ async function loadAnnotationInsights(ctx: WidgetContext<InsightsConfig>): Promi
   const items = data.items.filter((item) => ctx.config.showCompleted || item.status !== "archived").map<InsightItem>((item) => ({
     id: "annotations:" + item.key,
     source: "annotations",
-    title: item.text || "批注",
+    title: item.text || "注釈",
     summary: [item.sourceLabel, ...item.collections.slice(0, 2)].filter(Boolean).join(" · "),
     labels: [...item.tags.slice(0, 2).map((tag) => "#" + tag), ...(item.hasAi ? ["AI"] : [])],
     time: item.time,
@@ -270,7 +271,7 @@ function loadWechatInsights(ctx: WidgetContext<InsightsConfig>, doc: DuoweiDoc |
     items.push({
       id: "wechat:" + record.id,
       source: "wechat",
-      title: (fields.title ? valueText(fields.title, record.values[fields.title.id]) : "") || content || "微信消息",
+      title: (fields.title ? valueText(fields.title, record.values[fields.title.id]) : "") || content || "WeChat メッセージ",
       summary: transcript || content,
       labels: [
         fields.type ? valueText(fields.type, record.values[fields.type.id]) : "",
@@ -294,7 +295,7 @@ function runWechatCommand(ctx: WidgetContext<InsightsConfig>, command: "sync" | 
   if (runCommand(ctx.app, "wechat2ob:" + command)) return;
   const names = command === "sync" ? ["立即同步微信消息", "同步微信"] : ["打开收件箱", "open inbox"];
   const id = findCommandId(ctx.app, { pluginId: "wechat2ob", nameIncludes: names });
-  if (!id || !runCommand(ctx.app, id)) new Notice("未找到 WeChat2Ob 命令，请确认插件已启用");
+  if (!id || !runCommand(ctx.app, id)) new Notice("WeChat2Ob のコマンドが見つかりません。プラグインが有効か確認してください");
 }
 
 function renderStat(container: HTMLElement, source: ItemSource, value: number, suffix = ""): HTMLElement {
@@ -309,8 +310,8 @@ function renderStat(container: HTMLElement, source: ItemSource, value: number, s
 
 export const insightsWidget: WidgetDefinition<InsightsConfig> = {
   kind: "insights",
-  name: "聚合信息流（可选）",
-  description: "把待办与日程、批注与复习、微信收件三个来源合成一条信息流；只想要一张卡片时用它，否则用上面三个独立组件。",
+  name: "統合フィード（任意）",
+  description: "「タスクと予定」「注釈と復習」「WeChat 受信トレイ」を1枚のカードにまとめて表示します。別々に表示する場合は上の3つのウィジェットを使ってください。",
   icon: "inbox",
   accent: "#7c3aed",
   defaultSize: { w: 12, h: 7 },
@@ -341,27 +342,27 @@ export const insightsWidget: WidgetDefinition<InsightsConfig> = {
     };
     const enabled = (["duowei", "annotations", "wechat"] as ItemSource[]).filter((source) => sourceEnabled(config, source));
     const ready = enabled.filter((source) => results[source].ready).length;
-    ctx.setSubtitle(ready + "/" + enabled.length + " 个来源就绪");
+    ctx.setSubtitle(ready + "/" + enabled.length + "件の取得元が利用可能");
     ctx.registerInterval(() => ctx.rerender(), 5 * 60 * 1000);
 
     const wrap = body.createDiv({ cls: "hp-insights" });
     const stats = wrap.createDiv({ cls: "hp-insight-stats" });
     for (const source of enabled) {
-      const suffix = source === "annotations" && results.annotations.due ? " · " + results.annotations.due + " 待复习" : "";
+      const suffix = source === "annotations" && results.annotations.due ? " · " + results.annotations.due + "件が復習待ち" : "";
       const tile = renderStat(stats, source, results[source].total, suffix);
       tile.toggleClass("is-active", config.source === source);
       tile.addEventListener("click", () => void ctx.saveConfig({ source: config.source === source ? "all" : source }).then(() => ctx.rerender()));
     }
 
     const toolbar = wrap.createDiv({ cls: "hp-insight-toolbar" });
-    const all = toolbar.createEl("button", { cls: "hp-pill" + (config.source === "all" ? " is-active" : ""), text: "全部重点", attr: { type: "button" } });
+    const all = toolbar.createEl("button", { cls: "hp-pill" + (config.source === "all" ? " is-active" : ""), text: "重要項目すべて", attr: { type: "button" } });
     all.addEventListener("click", () => void ctx.saveConfig({ source: "all" }).then(() => ctx.rerender()));
     if (config.showWechat) {
-      const sync = toolbar.createEl("button", { cls: "hp-pill", text: "同步微信", attr: { type: "button" } });
+      const sync = toolbar.createEl("button", { cls: "hp-pill", text: "WeChat を同期", attr: { type: "button" } });
       sync.addEventListener("click", () => runWechatCommand(ctx, "sync"));
     }
     if (config.showAnnotations) {
-      const center = toolbar.createEl("button", { cls: "hp-pill", text: "批注中心", attr: { type: "button" } });
+      const center = toolbar.createEl("button", { cls: "hp-pill", text: "注釈センター", attr: { type: "button" } });
       center.addEventListener("click", () => openAnnotationCenter(ctx));
     }
 
@@ -372,7 +373,7 @@ export const insightsWidget: WidgetDefinition<InsightsConfig> = {
     const list = wrap.createDiv({ cls: "hp-insight-list" });
     if (items.length === 0) {
       const missing = enabled.filter((source) => !results[source].ready).map((source) => SOURCE_META[source].label);
-      list.createDiv({ cls: "hp-empty", text: missing.length ? "暂无信息；未就绪：" + missing.join("、") : "当前没有需要关注的信息" });
+      list.createDiv({ cls: "hp-empty", text: missing.length ? "情報がありません。未接続：" + missing.join("、") : "現在、確認が必要な項目はありません" });
       return;
     }
     for (const item of items) {
@@ -394,45 +395,45 @@ export const insightsWidget: WidgetDefinition<InsightsConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    addSectionHeading(container, "显示来源");
-    new Setting(container).setName("多维表格信息").setDesc("只提取有效记录，不嵌入表格界面。")
+    addSectionHeading(container, "表示する情報源");
+    new Setting(container).setName("多次元テーブルの情報").setDesc("有効なレコードだけを取得します。テーブルの画面は埋め込みません。")
       .addToggle((toggle) => toggle.setValue(config.showDuowei).onChange((value) => ctx.update({ showDuowei: value })));
-    new Setting(container).setName("批注中心信息")
+    new Setting(container).setName("注釈センターの情報")
       .addToggle((toggle) => toggle.setValue(config.showAnnotations).onChange((value) => ctx.update({ showAnnotations: value })));
-    new Setting(container).setName("WeChat2Ob 信息")
+    new Setting(container).setName("WeChat2Ob の情報")
       .addToggle((toggle) => toggle.setValue(config.showWechat).onChange((value) => ctx.update({ showWechat: value })));
-    new Setting(container).setName("显示已完成 / 已归档")
+    new Setting(container).setName("完了済み・アーカイブ済みも表示")
       .addToggle((toggle) => toggle.setValue(config.showCompleted).onChange((value) => ctx.update({ showCompleted: value })));
-    addNumberSetting(container, { name: "信息条数", value: config.limit, min: 3, max: 50, onChange: (value) => ctx.update({ limit: value }) });
+    addNumberSetting(container, { name: "表示件数", value: config.limit, min: 3, max: 50, onChange: (value) => ctx.update({ limit: value }) });
 
-    addSectionHeading(container, "多维表格 · 有效信息");
+    addSectionHeading(container, "多次元テーブル · 有効なレコード");
     addPathSetting(container, ctx.app, {
-      name: "表格范围",
-      desc: "留空扫描库内全部 .duowei（自动跳过备份表和微信收件箱表）；也可指定一张表或一个文件夹。提取逾期 / 今天 / 即将到期 / 进行中 / 最近更新的记录。",
+      name: "対象テーブル",
+      desc: "空欄にすると保管庫内のすべての .duowei ファイルを検索します。バックアップと WeChat 受信トレイは除外します。テーブルまたはフォルダを1つ指定することもできます。期限切れ、今日期限、期限間近、進行中、最近更新されたレコードを取得します。",
       value: config.duoweiPath,
-      placeholder: "留空 = 全库",
+      placeholder: "空欄で保管庫全体",
       suggest: { files: true, folders: true, extensions: ["duowei"] },
       onChange: (value) => ctx.update({ duoweiPath: value })
     });
     addTextareaSetting(container, {
-      name: "完成状态",
-      desc: "命中这些状态的记录默认不在首页出现。",
+      name: "完了とみなすステータス",
+      desc: "該当するステータスのレコードは、既定ではホームに表示しません。",
       value: config.duoweiDoneValues.join("\n"),
       rows: 4,
       onChange: (value) => ctx.update({ duoweiDoneValues: toStringList(value, 30) })
     });
 
-    addSectionHeading(container, "批注中心");
-    new Setting(container).setName("批注插件 id")
+    addSectionHeading(container, "注釈センター");
+    new Setting(container).setName("注釈プラグインの ID")
       .addText((text) => text.setValue(config.annotationPluginId).onChange((value) => ctx.update({ annotationPluginId: value.trim() })));
-    addPathSetting(container, ctx.app, { name: "批注中心数据目录", value: config.annotationCenterFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationCenterFolder: value }) });
-    addPathSetting(container, ctx.app, { name: "原文批注目录", value: config.annotationMdSourceFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationMdSourceFolder: value }) });
-    addPathSetting(container, ctx.app, { name: "收藏卡片目录", value: config.annotationCardsFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationCardsFolder: value }) });
+    addPathSetting(container, ctx.app, { name: "注釈センターのデータフォルダ", value: config.annotationCenterFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationCenterFolder: value }) });
+    addPathSetting(container, ctx.app, { name: "原文の注釈フォルダ", value: config.annotationMdSourceFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationMdSourceFolder: value }) });
+    addPathSetting(container, ctx.app, { name: "お気に入りカードのフォルダ", value: config.annotationCardsFolder, suggest: { folders: true }, onChange: (value) => ctx.update({ annotationCardsFolder: value }) });
 
     addSectionHeading(container, "WeChat2Ob");
     addPathSetting(container, ctx.app, {
-      name: "微信信息源",
-      desc: "优先读取 WeChat2Ob 的同步日志（含语音转写、附件、所在日记）；读不到时才从这张收件箱表格提取。",
+      name: "WeChat の取得元",
+      desc: "WeChat2Ob の同期ログ（音声の文字起こし、添付ファイル、記録先のデイリーノートを含む）を優先します。ログを読み込めない場合のみ、この受信トレイのテーブルから取得します。",
       value: config.wechatPath,
       placeholder: "WeChat2Ob/微信收件箱.duowei",
       suggest: { files: true, extensions: ["duowei"] },

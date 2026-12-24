@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Setting } from "obsidian";
 import { daysBetweenToday, isIsoDate } from "../utils/date";
 import { addDateSetting } from "../ui/settingHelpers";
@@ -13,8 +14,8 @@ const DEFAULTS: CountdownConfig = { target: "", mode: "until", note: "" };
 
 export const countdownWidget: WidgetDefinition<CountdownConfig> = {
   kind: "countdown",
-  name: "倒计时",
-  description: "距离目标日还有多少天，或纪念日已过去多少天。",
+  name: "カウントダウン",
+  description: "目標日までの残り日数や、記念日からの経過日数を表示します。",
   icon: "hourglass",
   accent: "#e11d48",
   defaultSize: { w: 4, h: 3 },
@@ -29,8 +30,8 @@ export const countdownWidget: WidgetDefinition<CountdownConfig> = {
     const { config } = ctx;
     const wrap = body.createDiv({ cls: "hp-countdown" });
     if (!isIsoDate(config.target)) {
-      ctx.setSubtitle("未设置目标日");
-      wrap.createDiv({ cls: "hp-empty", text: "点击右上角齿轮设置目标日期" });
+      ctx.setSubtitle("目標日が未設定です");
+      wrap.createDiv({ cls: "hp-empty", text: "右上の歯車をクリックして目標日を設定してください" });
       return;
     }
     ctx.setSubtitle(config.target);
@@ -40,21 +41,21 @@ export const countdownWidget: WidgetDefinition<CountdownConfig> = {
     wrap.toggleClass("is-today", raw === 0);
     const number = wrap.createDiv({ cls: "hp-countdown-num" });
     number.createSpan({ cls: "hp-countdown-value", text: String(Math.abs(raw)) });
-    number.createSpan({ cls: "hp-countdown-unit", text: "天" });
-    const verb = config.mode === "since" ? "已过去" : overdue ? "已逾期" : raw === 0 ? "就是今天" : "距目标还有";
+    number.createSpan({ cls: "hp-countdown-unit", text: "日" });
+    const verb = config.mode === "since" ? "経過日数" : overdue ? "期限超過" : raw === 0 ? "いよいよ今日です" : "目標日まであと";
     wrap.createDiv({ cls: "hp-countdown-label", text: `${verb} · ${config.target}` });
     if (config.note.trim()) wrap.createDiv({ cls: "hp-countdown-note", text: config.note.trim() });
   },
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    addDateSetting(container, { name: "目标日期", value: config.target, onChange: (value) => ctx.update({ target: value }) });
-    new Setting(container).setName("计时方向")
+    addDateSetting(container, { name: "目標日", value: config.target, onChange: (value) => ctx.update({ target: value }) });
+    new Setting(container).setName("日数の数え方")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ until: "倒计时（还有 N 天）", since: "正计时（已过去 N 天）" })
+        .addOptions({ until: "カウントダウン（あとN日）", since: "カウントアップ（N日経過）" })
         .setValue(config.mode)
         .onChange((value) => ctx.update({ mode: value === "since" ? "since" : "until" })));
-    new Setting(container).setName("备注").setDesc("显示在数字下方的一句话。")
+    new Setting(container).setName("メモ").setDesc("数字の下に表示するひとことです。")
       .addText((text) => text.setValue(config.note).onChange((value) => ctx.update({ note: value })));
   }
 };

@@ -1,4 +1,5 @@
-export const WEEKDAY_LABELS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
+export const WEEKDAY_LABELS = ["日曜", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜"];
 export const MONTH_LABELS = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
 
 export function toIsoDate(date: Date): string {
@@ -52,18 +53,18 @@ export function dayOfYear(date = new Date()): number {
 }
 
 export function greetingForHour(hour: number): string {
-  if (hour < 5) return "夜深了";
-  if (hour < 9) return "早上好";
-  if (hour < 12) return "上午好";
-  if (hour < 14) return "中午好";
-  if (hour < 18) return "下午好";
-  if (hour < 23) return "晚上好";
-  return "夜深了";
+  if (hour < 5) return "もう夜も遅いですね";
+  if (hour < 9) return "おはようございます";
+  if (hour < 12) return "おはようございます";
+  if (hour < 14) return "こんにちは";
+  if (hour < 18) return "こんにちは";
+  if (hour < 23) return "こんばんは";
+  return "もう夜も遅いですね";
 }
 
 export function greetingIcon(greeting: string): string {
-  if (greeting.includes("早")) return "sunrise";
-  if (greeting.includes("晚")) return "sunset";
+  if (greeting.includes("早") || greeting.includes("おはよう")) return "sunrise";
+  if (greeting.includes("晚") || greeting.includes("こんばんは")) return "sunset";
   if (greeting.includes("夜")) return "moon";
   return "sun";
 }
@@ -79,11 +80,11 @@ export function clockLabel(date: Date): string {
 export function formatRelativeTime(time: number): string {
   const diff = Math.max(0, Date.now() - time);
   const minute = 60_000;
-  if (diff < minute) return "刚刚";
-  if (diff < 60 * minute) return `${Math.round(diff / minute)} 分钟前`;
-  if (diff < 24 * 60 * minute) return `${Math.round(diff / (60 * minute))} 小时前`;
+  if (diff < minute) return "たった今";
+  if (diff < 60 * minute) return `${Math.round(diff / minute)}分前`;
+  if (diff < 24 * 60 * minute) return `${Math.round(diff / (60 * minute))}時間前`;
   const days = Math.round(diff / (24 * 60 * minute));
-  if (days < 30) return `${days} 天前`;
+  if (days < 30) return `${days}日前`;
   const date = new Date(time);
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 }

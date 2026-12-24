@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Notice } from "obsidian";
 import type HomePagesPlugin from "./main";
 import { renderEmpty, renderKpi } from "./ui/dom";
@@ -55,9 +56,9 @@ export function createApi(plugin: HomePagesPlugin): HomePagesApi {
         page.widgets.push(widget);
         await plugin.saveSettings();
         plugin.refreshViews();
-        new Notice(`已固定到首页：${options.title ?? getWidgetDefinition(kind)?.name ?? kind}`);
+        new Notice(`ホームに固定しました ${options.title ?? getWidgetDefinition(kind)?.name ?? kind}`);
       } else {
-        new Notice("首页上已经有同样的组件了");
+        new Notice("同じウィジェットがホームにあります");
       }
       if (options.open !== false) await plugin.openHome();
     },

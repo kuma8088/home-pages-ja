@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Keymap, Notice, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
 import { toIsoDate } from "./date";
 
@@ -26,7 +27,7 @@ export async function openPath(
     return;
   }
   if (!(target instanceof TFile)) {
-    new Notice(`文件不存在：${path}`);
+    new Notice(`ファイルが見つかりません：${path}`);
     return;
   }
   const newLeaf = options.newLeaf ?? (options.event ? Keymap.isModEvent(options.event) : false);
@@ -41,7 +42,7 @@ export function revealFolder(app: App, folder: TFolder): void {
     instance.revealInFolder(folder);
     return;
   }
-  new Notice(`文件夹：${folder.path}`);
+  new Notice(`フォルダ：${folder.path}`);
 }
 
 export function isInScope(file: TFile, scope: string): boolean {

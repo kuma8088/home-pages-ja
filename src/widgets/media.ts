@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Notice, Setting, TFile, normalizePath, requestUrl, setIcon } from "obsidian";
 import { formatRelativeTime, todayIso } from "../utils/date";
 import { ensureFolder } from "../utils/vault";
@@ -605,7 +606,7 @@ export async function loadDiskCache(app: App): Promise<void> {
       }
     }
   } catch (err) {
-    console.warn("Home Pages: 加载媒体磁盘缓存失败", err);
+    console.warn("Home Pages: メディアのディスクキャッシュを読み込めませんでした", err);
   }
 }
 
@@ -647,7 +648,7 @@ export async function saveDiskCacheNow(app: App): Promise<void> {
 
     await app.vault.adapter.write(cachePath, payload);
   } catch (err) {
-    console.warn("Home Pages: 保存媒体磁盘缓存失败", err);
+    console.warn("Home Pages: メディアのディスクキャッシュを保存できませんでした", err);
   }
 }
 
@@ -720,7 +721,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 4000): Promise<string> 
     return await Promise.race([
       fetchText(url),
       new Promise<string>((_, reject) => {
-        timerId = window.setTimeout(() => reject(new Error(`请求超时（>${timeoutMs}ms）: ${url}`)), timeoutMs);
+        timerId = window.setTimeout(() => reject(new Error(`リクエストがタイムアウトしました（>${timeoutMs}ms）: ${url}`)), timeoutMs);
       })
     ]);
   } finally {
@@ -788,7 +789,7 @@ export async function syncMediaData(config: MediaConfig, options: SyncOptions = 
           }
           return articles;
         } catch (err) {
-          console.warn("Home Pages: 加载《求是》杂志失败", err);
+          console.warn("Home Pages: 雑誌『求是』を読み込めませんでした", err);
           if (cached?.items?.length) {
             qiushiIssueName = qiushiIssueStore.get(cacheId) || "";
             return cached.items;
@@ -821,7 +822,7 @@ export async function syncMediaData(config: MediaConfig, options: SyncOptions = 
           }
           return articles;
         } catch (err) {
-          console.warn("Home Pages: 加载浙江宣传失败", err);
+          console.warn("Home Pages: 浙江宣传を読み込めませんでした", err);
           if (cached?.items?.length) return cached.items;
           return [];
         }
@@ -861,7 +862,7 @@ export async function syncMediaData(config: MediaConfig, options: SyncOptions = 
           }
           return feedArticles;
         } catch (err) {
-          console.warn(`Home Pages: 加载自定义订阅源 [${feed.name}] 失败`, err);
+          console.warn(`Home Pages: カスタム配信元 [${feed.name}] を読み込めませんでした`, err);
           if (cached?.items?.length) return cached.items;
           return [];
         }
@@ -1008,8 +1009,10 @@ export async function clipArticleToVault(app: App, item: MediaItem, folderName: 
       const rawHtml = await fetchText(item.url);
       bodyMd = htmlToMarkdown(rawHtml);
     } catch (err) {
-      console.warn("Home Pages: 获取文章正文失败，使用摘要兜底", err);
-      bodyMd = item.summary || `> （未能自动拉取全文，请点击下方链接阅读原文）\n\n[阅读原文](${item.url})`;
+      console.warn("Home Pages: 記事本文を取得できなかったため、要約を使います", err);
+      bodyMd = item.summary || `> （全文を自動取得できませんでした。下のリンクから原文をお読みください）
+
+[原文を読む](${item.url})`;
     }
   }
 
@@ -1035,9 +1038,9 @@ export async function clipArticleToVault(app: App, item: MediaItem, folderName: 
     "",
     `# ${item.title}`,
     "",
-    `> **来源**：${item.sourceName}${item.issue ? ` · ${item.issue}` : ""}${item.column ? ` · 【${item.column}】` : ""}${item.author ? ` · **作者**：${item.author}` : ""}`,
-    `> **发布时间**：${item.date || "未知"}`,
-    `> **原文链接**：[${item.url}](${item.url})`,
+    `> **出典**：${item.sourceName}${item.issue ? ` · ${item.issue}` : ""}${item.column ? ` · 【${item.column}】` : ""}${item.author ? ` · **著者**：${item.author}` : ""}`,
+    `> **公開日時**：${item.date || "不明"}`,
+    `> **原文へのリンク**：[${item.url}](${item.url})`,
     "",
     "---",
     "",
@@ -1058,8 +1061,8 @@ export async function clipArticleToVault(app: App, item: MediaItem, folderName: 
 
 export const mediaWidget: WidgetDefinition<MediaConfig> = {
   kind: "media",
-  name: "主流媒体",
-  description: "汇聚《求是》杂志、浙江宣传等主流权威媒体最新文章与重磅理论评论，支持在线阅读与一键剪藏到本地笔记。",
+  name: "主要メディア",
+  description: "雑誌『求是』や浙江宣传などの主要メディアから、最新記事や注目の論評を集めます。オンラインで読んだり、ワンクリックで手元のノートに保存したりできます。",
   icon: "newspaper",
   accent: "#dc2626",
   defaultSize: { w: 6, h: 7 },
@@ -1101,25 +1104,25 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
 
     const updateSubtitle = (time: number, issue?: string): void => {
       const issueStr = issue ? ` · ${issue}` : "";
-      const timeStr = time ? formatRelativeTime(time) : "刚刚";
+      const timeStr = time ? formatRelativeTime(time) : "たった今";
       ctx.setSubtitle(`${timeStr}更新${issueStr}`);
     };
 
     if (currentItems.length > 0) {
       updateSubtitle(initialCached?.fetchedAt || Date.now(), currentIssue);
     } else {
-      ctx.setSubtitle("正在获取最新文章…");
+      ctx.setSubtitle("最新記事を取得中…");
     }
 
     // 3. 头部动作：刷新按钮（支持旋转动效）与剪藏文件夹快捷跳转
     let refreshBtnEl: HTMLElement | null = null;
-    refreshBtnEl = ctx.addHeaderAction("refresh-cw", "刷新文章", () => {
-      new Notice("正在刷新最新订阅与主流媒体…", 2000);
+    refreshBtnEl = ctx.addHeaderAction("refresh-cw", "記事を更新", () => {
+      new Notice("購読中のフィードと主要メディアを更新中…", 2000);
       startSync(true);
     });
 
     if (config.showClipper && config.clipFolder.trim()) {
-      ctx.addHeaderAction("folder", `打开剪藏文件夹（${config.clipFolder}）`, (event) => {
+      ctx.addHeaderAction("folder", `記事の保存先フォルダを開く（${config.clipFolder}）`, (event) => {
         void ctx.openPath(config.clipFolder, { event });
       });
     }
@@ -1161,7 +1164,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     const searchWrap = toolbar.createDiv({ cls: "hp-media-search-wrap" });
     const searchInput = searchWrap.createEl("input", {
       cls: "hp-media-search",
-      attr: { type: "search", placeholder: "搜索文章 / 作者 / 分类...", value: searchKeyword }
+      attr: { type: "search", placeholder: "記事 / 著者 / カテゴリを検索…", value: searchKeyword }
     });
 
     // 列表容器
@@ -1170,13 +1173,13 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     // 计算频道和分类选项
     const computeChannelOptions = (items: MediaItem[]): Array<{ key: string; label: string; count: number }> => {
       const options: Array<{ key: string; label: string; count: number }> = [
-        { key: "all", label: "全部聚合", count: items.length }
+        { key: "all", label: "すべての記事", count: items.length }
       ];
       if (config.showQiushi) {
         const qCount = items.filter((item) => item.sourceKey === "qiushi").length;
         options.push({
           key: "qiushi",
-          label: currentIssue ? `求是（${currentIssue.replace(/《?求是》?/, "")}）` : "《求是》杂志",
+          label: currentIssue ? `求是（${currentIssue.replace(/《?求是》?/, "")}）` : "雑誌『求是』",
           count: qCount
         });
       }
@@ -1193,12 +1196,12 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       }
 
       if (catCounts.size >= 2) {
-        options.push({ key: "custom", label: "全部其他订阅", count: customItems.length });
+        options.push({ key: "custom", label: "その他の購読先すべて", count: customItems.length });
         for (const [catName, count] of catCounts.entries()) {
           options.push({ key: `cat:${catName}`, label: `📁 ${catName}`, count });
         }
       } else if (customItems.length > 0) {
-        options.push({ key: "custom", label: "全部其他订阅", count: customItems.length });
+        options.push({ key: "custom", label: "その他の購読先すべて", count: customItems.length });
       }
 
       const customFeedNames = Array.from(new Set(customItems.map((i) => i.sourceName)));
@@ -1289,9 +1292,9 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         }
         renderEmpty(list, {
           icon: "newspaper",
-          text: q ? `未找到与“${q}”相关的订阅文章` : "未加载到文章，请检查网络或点击刷新。",
+          text: q ? `「${q}」に関連する購読記事は見つかりませんでした` : "記事を読み込めませんでした。ネットワークを確認するか、更新をクリックしてください。",
           action: q ? undefined : {
-            label: "立即刷新",
+            label: "今すぐ更新",
             onClick: () => {
               startSync(true);
             }
@@ -1314,29 +1317,29 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         const titleRow = content.createDiv({ cls: "hp-media-title-row" });
         const badge = titleRow.createSpan({
           cls: `hp-media-badge hp-media-badge-${item.sourceKey}`,
-          text: item.sourceKey === "qiushi" ? "求是" : item.sourceKey === "zjxc" ? "浙江宣传" : (item.sourceName || "订阅")
+          text: item.sourceKey === "qiushi" ? "求是" : item.sourceKey === "zjxc" ? "浙江宣传" : (item.sourceName || "購読")
         });
-        if (item.sourceKey === "qiushi") badge.title = item.issue || "《求是》杂志";
+        if (item.sourceKey === "qiushi") badge.title = item.issue || "雑誌『求是』";
 
         if (item.category && item.category !== "未分类") {
           titleRow.createSpan({ cls: "hp-media-badge hp-media-badge-cat", text: item.category });
         }
         if (item.mediaType === "audio") {
-          titleRow.createSpan({ cls: "hp-media-badge hp-media-badge-audio", text: "🎙️ 播客" });
+          titleRow.createSpan({ cls: "hp-media-badge hp-media-badge-audio", text: "🎙️ ポッドキャスト" });
         } else if (item.mediaType === "video") {
-          titleRow.createSpan({ cls: "hp-media-badge hp-media-badge-video", text: "🎬 视频" });
+          titleRow.createSpan({ cls: "hp-media-badge hp-media-badge-video", text: "🎬 動画" });
         }
 
         if (item.column) {
           titleRow.createSpan({ cls: "hp-media-column", text: item.column });
         }
 
-        const cleanDisplayTitle = item.title.trim() || "（无标题）";
+        const cleanDisplayTitle = item.title.trim() || "（無題）";
         titleRow.createSpan({ cls: "hp-media-title", text: cleanDisplayTitle, attr: { title: cleanDisplayTitle } });
 
         const metaRow = content.createDiv({ cls: "hp-media-meta" });
         if (item.author) {
-          metaRow.createSpan({ cls: "hp-media-author", text: `作者：${item.author}` });
+          metaRow.createSpan({ cls: "hp-media-author", text: `著者：${item.author}` });
         }
         if (item.issue && item.sourceKey === "qiushi") {
           metaRow.createSpan({ cls: "hp-media-issue", text: item.issue.replace(/《?求是》?/, "") });
@@ -1349,7 +1352,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         if (item.thumbnail) {
           const thumb = row.createEl("img", {
             cls: "hp-media-thumb",
-            attr: { src: item.thumbnail, alt: "封面", loading: "lazy" }
+            attr: { src: item.thumbnail, alt: "カバー", loading: "lazy" }
           });
           thumb.addEventListener("error", () => {
             thumb.remove();
@@ -1360,7 +1363,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
 
         const openBtn = actions.createEl("button", {
           cls: "hp-media-btn clickable-icon",
-          attr: { "aria-label": "在新窗口打开原文", title: "打开原文" }
+          attr: { "aria-label": "新しいウィンドウで原文を開く", title: "原文を開く" }
         });
         setIcon(openBtn, "external-link");
         openBtn.addEventListener("click", (e) => {
@@ -1376,8 +1379,8 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
           const clipBtn = actions.createEl("button", {
             cls: `hp-media-btn clickable-icon hp-media-clip-btn${alreadyClipped ? " is-clipped" : ""}`,
             attr: {
-              "aria-label": alreadyClipped ? "已剪藏到笔记（点击打开）" : "一键剪藏到笔记",
-              title: alreadyClipped ? `已剪藏：${expectedPath}（点击打开）` : "一键剪藏到笔记"
+              "aria-label": alreadyClipped ? "ノートに保存済み（クリックで開く）" : "ワンクリックでノートに保存",
+              title: alreadyClipped ? `保存済み：${expectedPath}（クリックで開く）` : "ワンクリックでノートに保存"
             }
           });
           setIcon(clipBtn, alreadyClipped ? "check" : "bookmark-plus");
@@ -1396,11 +1399,11 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
                 clipBtn.removeClass("is-loading");
                 clipBtn.addClass("is-clipped");
                 setIcon(clipBtn, "check");
-                clipBtn.setAttribute("title", `已剪藏：${savedPath}（点击打开）`);
-                new Notice(`已剪藏文章：《${item.title}》`, 4000);
+                clipBtn.setAttribute("title", `保存済み：${savedPath}（クリックで開く）`);
+                new Notice(`保存した記事：《${item.title}》`, 4000);
               } catch (err) {
                 clipBtn.removeClass("is-loading");
-                new Notice(`剪藏失败：${err instanceof Error ? err.message : String(err)}`);
+                new Notice(`保存できませんでした：${err instanceof Error ? err.message : String(err)}`);
               }
             })();
           });
@@ -1412,7 +1415,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       if (displayedItems.length < totalItemsCount) {
         const loadMoreBtn = footer.createEl("button", {
           cls: "hp-media-load-more",
-          text: `下滑自动加载 · 或点击加载更多（已显 ${displayedItems.length} / 共 ${totalItemsCount} 篇）`,
+          text: `下にスクロールするか、クリックして続きを読み込む（表示中 ${displayedItems.length} / 全 ${totalItemsCount}件）`,
           attr: { type: "button" }
         });
         loadMoreBtn.addEventListener("click", () => {
@@ -1422,7 +1425,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       } else {
         footer.createSpan({
           cls: "hp-media-footer-end",
-          text: `— 已显示全部 ${totalItemsCount} 篇文章 —`
+          text: `— 全${totalItemsCount}件の記事を表示しました —`
         });
       }
     };
@@ -1540,58 +1543,58 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
   renderSettings(container, ctx) {
     const { config } = ctx;
 
-    addSectionHeading(container, "内容频道与布局");
+    addSectionHeading(container, "チャンネルとレイアウト");
 
-    new Setting(container).setName("频道选择方式")
-      .setDesc("下拉菜单最省空间且永不换行折叠；滚动胶囊以单行滑动展示。")
+    new Setting(container).setName("チャンネルの選び方")
+      .setDesc("ドロップダウンは場所を取らず、折り返しません。横スクロール式では、1列に並んだボタンを左右に動かして選べます。")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ dropdown: "下拉菜单（推荐，紧凑不换行）", tabs: "横向滚动胶囊（单行）" })
+        .addOptions({ dropdown: "ドロップダウン（推奨、省スペース）", tabs: "横スクロール式ボタン（1行）" })
         .setValue(config.navStyle)
         .onChange((value) => ctx.update({ navStyle: value as NavStyle })));
 
-    new Setting(container).setName("默认显示频道")
+    new Setting(container).setName("最初に表示するチャンネル")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ all: "全部聚合", qiushi: "《求是》杂志", zjxc: "浙江宣传", custom: "其他订阅" })
+        .addOptions({ all: "すべての記事", qiushi: "雑誌『求是』", zjxc: "浙江宣传", custom: "その他の購読先" })
         .setValue(config.channel.startsWith("custom:") || config.channel.startsWith("cat:") ? "custom" : config.channel)
         .onChange((value) => ctx.update({ channel: value })));
 
     addNumberSetting(container, {
-      name: "每批加载条数",
-      desc: "下滑到底部会自动平滑加载下一批，直至浏览完全部文章。",
+      name: "一度に読み込む件数",
+      desc: "一番下までスクロールするたびに、最後の記事まで順に続きを読み込みます。",
       value: config.limit,
       min: 5,
       max: 100,
       onChange: (value) => ctx.update({ limit: value })
     });
 
-    new Setting(container).setName("启用《求是》杂志")
+    new Setting(container).setName("雑誌『求是』を有効にする")
       .addToggle((toggle) => toggle.setValue(config.showQiushi).onChange((val) => ctx.update({ showQiushi: val })));
 
-    new Setting(container).setName("《求是》杂志目录 URL")
-      .setDesc("默认 2026 年目录；也可填写指定期号链接。")
+    new Setting(container).setName("雑誌『求是』の目次 URL")
+      .setDesc("初期設定は2026年の目次です。特定の号のリンクも指定できます。")
       .addText((text) => text.setValue(config.qiushiUrl).onChange((val) => ctx.update({ qiushiUrl: val.trim() })));
 
-    new Setting(container).setName("启用浙江宣传")
+    new Setting(container).setName("浙江宣传を有効にする")
       .addToggle((toggle) => toggle.setValue(config.showZjxc).onChange((val) => ctx.update({ showZjxc: val })));
 
-    new Setting(container).setName("浙江宣传专栏 URL")
+    new Setting(container).setName("浙江宣传のコラム URL")
       .addText((text) => text.setValue(config.zjxcUrl).onChange((val) => ctx.update({ zjxcUrl: val.trim() })));
 
-    addSectionHeading(container, "一键剪藏到本地笔记");
-    new Setting(container).setName("启用一键剪藏")
-      .setDesc("在文章右侧显示剪藏按钮，一键抓取正文并在库内生成 Markdown 笔记。")
+    addSectionHeading(container, "ワンクリックで手元のノートに保存");
+    new Setting(container).setName("ワンクリック保存を有効にする")
+      .setDesc("記事の右側に保存ボタンを表示します。クリックすると本文を取得し、保管庫に Markdown ノートを作成します。")
       .addToggle((toggle) => toggle.setValue(config.showClipper).onChange((val) => ctx.update({ showClipper: val })));
 
     addPathSetting(container, ctx.app, {
-      name: "剪藏目标文件夹",
-      desc: "剪藏的文章将自动保存到该文件夹内，自动生成 Frontmatter 元数据。",
+      name: "記事の保存先フォルダ",
+      desc: "このフォルダに記事を自動保存し、フロントマターにメタデータを追加します。",
       value: config.clipFolder,
       placeholder: "主流媒体",
       suggest: { files: false, folders: true },
       onChange: (val) => ctx.update({ clipFolder: val })
     });
 
-    addSectionHeading(container, "自定义 RSS / OPML 订阅管理");
+    addSectionHeading(container, "カスタム購読の管理（RSS / OPML）");
 
     const feeds = (config.customFeeds || []).map((f) => ({ ...f }));
     const commitFeeds = (): void => ctx.update({ customFeeds: feeds.map((f) => ({ ...f })) });
@@ -1609,9 +1612,11 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       const summary = Array.from(catCounts.entries()).map(([c, n]) => `${c} (${n})`).join("、");
 
       new ConfirmModal(ctx.app, {
-        title: `解析成功：发现 ${incoming.length} 个订阅源`,
-        message: `包含分类：${summary}。\n\n选择“追加导入”将新增至现有列表；选择“覆盖导入”将替换现有列表。`,
-        confirmText: "追加导入全部"
+        title: `解析完了：${incoming.length}件の配信元が見つかりました`,
+        message: `カテゴリ：${summary}。
+
+未登録の URL だけを既存のリストに追加します。`,
+        confirmText: "すべて追加インポート"
       }, () => {
         // 去重合并（按 URL）
         const existingUrls = new Set(feeds.map((f) => f.url));
@@ -1625,7 +1630,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         }
         commitFeeds();
         ctx.refresh();
-        new Notice(`已成功导入 ${addedCount} 个新订阅源！`);
+        new Notice(`新たに${addedCount}件の配信元をインポートしました！`);
       }).open();
     };
 
@@ -1641,7 +1646,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         const text = typeof reader.result === "string" ? reader.result : "";
         const parsed = parseOpml(text);
         if (parsed.length === 0) {
-          new Notice("未能从该文件中解析出有效的 OPML 订阅源。");
+          new Notice("このファイルに有効な OPML の配信元が見つかりませんでした。");
           return;
         }
         handleImportedFeeds(parsed);
@@ -1651,7 +1656,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
 
     const importFileBtn = opmlBar.createEl("button", {
       cls: "mod-cta hp-opml-btn",
-      text: "📥 导入 OPML 文件",
+      text: "📥 OPML ファイルをインポート",
       attr: { type: "button" }
     });
     importFileBtn.addEventListener("click", () => fileInput.click());
@@ -1659,8 +1664,8 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     // 2. ⚡ 从桌面快速载入 follow.opml
     const loadDesktopBtn = opmlBar.createEl("button", {
       cls: "hp-opml-btn",
-      text: "⚡ 载入桌面 follow.opml",
-      attr: { type: "button", title: "读取桌面上的 follow.opml 并快速导入" }
+      text: "⚡ デスクトップの follow.opml を読み込む",
+      attr: { type: "button", title: "デスクトップの follow.opml を読み込んでインポートします" }
     });
     loadDesktopBtn.addEventListener("click", () => {
       let content = "";
@@ -1682,7 +1687,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       }
 
       if (!content) {
-        new Notice("桌面暂未检测到 follow.opml，请使用「导入 OPML 文件」手动选择。");
+        new Notice("デスクトップに follow.opml が見つかりません。「OPML ファイルをインポート」から手動で選んでください。");
         return;
       }
 
@@ -1693,18 +1698,18 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     // 3. 📋 粘贴 OPML 代码
     const pasteBtn = opmlBar.createEl("button", {
       cls: "hp-opml-btn",
-      text: "📋 粘贴代码导入",
+      text: "📋 コードを貼り付けてインポート",
       attr: { type: "button" }
     });
     pasteBtn.addEventListener("click", () => {
       new PromptModal(ctx.app, {
-        title: "粘贴 OPML XML 代码",
+        title: "OPML の XML コードを貼り付けてください",
         placeholder: "<?xml version=\"1.0\"?>\n<opml version=\"2.0\">...",
-        confirmText: "解析并导入"
+        confirmText: "解析してインポート"
       }, (val) => {
         const parsed = parseOpml(val);
         if (parsed.length === 0) {
-          new Notice("未能解析出有效的 OPML 订阅源。");
+          new Notice("有効な OPML の配信元が見つかりませんでした。");
           return;
         }
         handleImportedFeeds(parsed);
@@ -1714,21 +1719,21 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     // 4. 📤 导出 OPML
     const exportBtn = opmlBar.createEl("button", {
       cls: "hp-opml-btn",
-      text: "📤 导出 OPML 文件",
+      text: "📤 OPML ファイルをエクスポート",
       attr: { type: "button" }
     });
     exportBtn.addEventListener("click", () => {
       if (feeds.length === 0) {
-        new Notice("当前没有任何自定义订阅源可导出。");
+        new Notice("エクスポートできるカスタム配信元がありません。");
         return;
       }
-      const opmlXml = exportOpml(feeds, "Home Pages 订阅源备份");
+      const opmlXml = exportOpml(feeds, "Home Pages 購読先のバックアップ");
       const blob = new Blob([opmlXml], { type: "application/xml;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = createEl("a", { attr: { href: url, download: `home-pages-subscriptions-${todayIso()}.opml` } });
       a.click();
       URL.revokeObjectURL(url);
-      new Notice(`已成功导出 ${feeds.length} 个订阅源至 OPML 文件`);
+      new Notice(`合計${feeds.length}件の配信元を OPML ファイルにエクスポートしました`);
     });
 
     // 按分类组织折叠管理面板
@@ -1743,7 +1748,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     if (feeds.length === 0) {
       container.createEl("p", {
         cls: "hp-setting-tip",
-        text: "当前暂无自定义订阅源。可点击上方按钮导入 OPML 文件，或点击下方「＋ 添加自定义源」手动添加。"
+        text: "カスタム配信元はまだありません。上のボタンで OPML ファイルをインポートするか、下の「＋ カスタム配信元を追加」から手動で追加できます。"
       });
     }
 
@@ -1752,7 +1757,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       const headerEl = groupEl.createDiv({ cls: "hp-media-cat-header" });
       const titleWrap = headerEl.createDiv({ cls: "hp-media-cat-title" });
       titleWrap.createSpan({ text: `📁 ${catName}` });
-      titleWrap.createSpan({ cls: "hp-media-cat-badge", text: `${groupItems.length} 个源` });
+      titleWrap.createSpan({ cls: "hp-media-cat-badge", text: `${groupItems.length}件の配信元` });
 
       const actionsEl = headerEl.createDiv({ cls: "hp-media-cat-actions" });
 
@@ -1760,7 +1765,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       const allEnabled = groupItems.every((item) => item.feed.enabled !== false);
       const toggleCatBtn = actionsEl.createEl("button", {
         cls: "hp-opml-btn",
-        text: allEnabled ? "全部暂停" : "全部启用",
+        text: allEnabled ? "すべて一時停止" : "すべて有効にする",
         attr: { type: "button" }
       });
       toggleCatBtn.addEventListener("click", (e) => {
@@ -1776,15 +1781,15 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
       // 删除整组分类
       const delCatBtn = actionsEl.createEl("button", {
         cls: "hp-opml-btn mod-warning",
-        text: "删除分类",
+        text: "カテゴリーを削除",
         attr: { type: "button" }
       });
       delCatBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         new ConfirmModal(ctx.app, {
-          title: `删除分类「${catName}」？`,
-          message: `此操作将移除该分类下的全部 ${groupItems.length} 个订阅源。`,
-          confirmText: "确认删除",
+          title: `カテゴリー「${catName}」？`,
+          message: `このカテゴリーの購読先をすべて削除します。対象は${groupItems.length}件です。`,
+          confirmText: "削除する",
           danger: true
         }, () => {
           const toRemove = new Set(groupItems.map((item) => item.originalIndex));
@@ -1807,7 +1812,7 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
         const setting = new Setting(row);
 
         setting.addToggle((toggle) => {
-          toggle.setTooltip("启用/停用此源")
+          toggle.setTooltip("購読先を有効化／無効化")
             .setValue(item.feed.enabled !== false)
             .onChange((val) => {
               item.feed.enabled = val;
@@ -1815,17 +1820,17 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
             });
         });
 
-        setting.addText((t) => t.setPlaceholder("媒体名称").setValue(item.feed.name).onChange((v) => {
+        setting.addText((t) => t.setPlaceholder("メディア名").setValue(item.feed.name).onChange((v) => {
           item.feed.name = v.trim();
           commitFeeds();
         }));
 
-        setting.addText((t) => t.setPlaceholder("RSS 地址").setValue(item.feed.url).onChange((v) => {
+        setting.addText((t) => t.setPlaceholder("RSSのURL").setValue(item.feed.url).onChange((v) => {
           item.feed.url = v.trim();
           commitFeeds();
         }));
 
-        setting.addExtraButton((btn) => btn.setIcon("trash-2").setTooltip("删除此订阅源").onClick(() => {
+        setting.addExtraButton((btn) => btn.setIcon("trash-2").setTooltip("この購読先を削除").onClick(() => {
           feeds.splice(item.originalIndex, 1);
           commitFeeds();
           ctx.refresh();
@@ -1834,18 +1839,18 @@ export const mediaWidget: WidgetDefinition<MediaConfig> = {
     }
 
     const footerBar = container.createDiv({ cls: "hp-media-footer-actions", attr: { style: "display: flex; gap: 8px; margin-top: 12px;" } });
-    new Setting(footerBar).addButton((btn) => btn.setButtonText("＋ 添加自定义订阅源").onClick(() => {
+    new Setting(footerBar).addButton((btn) => btn.setButtonText("＋ カスタム配信元を追加").onClick(() => {
       feeds.push({ name: "", url: "", category: "未分类", enabled: true });
       commitFeeds();
       ctx.refresh();
     }));
 
     if (feeds.length > 0) {
-      new Setting(footerBar).addButton((btn) => btn.setButtonText("清空全部源").setWarning().onClick(() => {
+      new Setting(footerBar).addButton((btn) => btn.setButtonText("すべての購読先を削除").setWarning().onClick(() => {
         new ConfirmModal(ctx.app, {
-          title: "清空全部自定义订阅源？",
-          message: `确定要彻底删除现有的 ${feeds.length} 个自定义订阅源吗？此操作无法撤销。`,
-          confirmText: "清空全部",
+          title: "追加した購読先をすべて削除しますか？",
+          message: `登録済みの購読先${feeds.length}件を削除しますか？ この操作は取り消せません。`,
+          confirmText: "すべて削除",
           danger: true
         }, () => {
           feeds.length = 0;

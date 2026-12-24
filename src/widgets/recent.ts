@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Setting, setIcon } from "obsidian";
 import { formatRelativeTime } from "../utils/date";
 import { isExcluded, isInScope } from "../utils/vault";
@@ -16,8 +17,8 @@ const DEFAULTS: RecentConfig = { limit: 8, folder: "", excludeFolders: [], sortB
 
 export const recentWidget: WidgetDefinition<RecentConfig> = {
   kind: "recent",
-  name: "最近笔记",
-  description: "最近修改（或创建）的笔记列表，点击打开。",
+  name: "最近のノート",
+  description: "最近更新または作成したノートを一覧で表示します。クリックすると開きます。",
   icon: "history",
   accent: "#2563eb",
   defaultSize: { w: 4, h: 6 },
@@ -37,11 +38,11 @@ export const recentWidget: WidgetDefinition<RecentConfig> = {
       .filter((file) => isInScope(file, config.folder) && !isExcluded(file, config.excludeFolders))
       .sort((a, b) => (config.sortBy === "ctime" ? b.stat.ctime - a.stat.ctime : b.stat.mtime - a.stat.mtime))
       .slice(0, config.limit);
-    ctx.setSubtitle(config.folder.trim() ? `${config.folder.trim()} · ${files.length} 篇` : `全库 · ${all.length} 篇`);
+    ctx.setSubtitle(config.folder.trim() ? `${config.folder.trim()} · ${files.length}件` : `保管庫全体 · ${all.length}件`);
 
     const list = body.createDiv({ cls: "hp-list" });
     if (files.length === 0) {
-      list.createDiv({ cls: "hp-empty", text: "还没有笔记" });
+      list.createDiv({ cls: "hp-empty", text: "ノートはまだありません" });
       return;
     }
     for (const file of files) {
@@ -59,27 +60,27 @@ export const recentWidget: WidgetDefinition<RecentConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    addNumberSetting(container, { name: "显示条数", value: config.limit, min: 1, max: 50, onChange: (value) => ctx.update({ limit: value }) });
+    addNumberSetting(container, { name: "表示件数", value: config.limit, min: 1, max: 50, onChange: (value) => ctx.update({ limit: value }) });
     addPathSetting(container, ctx.app, {
-      name: "限定文件夹",
-      desc: "只显示该文件夹内的笔记，留空为全库。",
+      name: "対象フォルダ",
+      desc: "指定したフォルダ内のノートだけを表示します。空欄にすると保管庫全体が対象になります。",
       value: config.folder,
       suggest: { files: false, folders: true },
       onChange: (value) => ctx.update({ folder: value })
     });
     addTextareaSetting(container, {
-      name: "排除文件夹",
-      desc: "一行一个文件夹路径。",
+      name: "除外するフォルダ",
+      desc: "フォルダのパスを1行ずつ入力します。",
       value: config.excludeFolders.join("\n"),
       rows: 3,
       onChange: (value) => ctx.update({ excludeFolders: toStringList(value) })
     });
-    new Setting(container).setName("排序依据")
+    new Setting(container).setName("並べ替えの基準")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ mtime: "最近修改", ctime: "最近创建" })
+        .addOptions({ mtime: "最近の更新", ctime: "作成が新しい順" })
         .setValue(config.sortBy)
         .onChange((value) => ctx.update({ sortBy: value === "ctime" ? "ctime" : "mtime" })));
-    new Setting(container).setName("显示所在文件夹")
+    new Setting(container).setName("保存先フォルダを表示")
       .addToggle((toggle) => toggle.setValue(config.showFolder).onChange((value) => ctx.update({ showFolder: value })));
   }
 };

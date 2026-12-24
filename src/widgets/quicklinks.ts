@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Setting, TFile, TFolder, setIcon } from "obsidian";
 import { basenameOf } from "../utils/vault";
 import { addIconSetting, addPathSetting, addSectionHeading } from "../ui/settingHelpers";
@@ -18,8 +19,8 @@ const DEFAULTS: QuicklinksConfig = { pins: [], columns: 2 };
 
 export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
   kind: "quicklinks",
-  name: "快捷入口",
-  description: "置顶常用笔记、文件夹或任意文件的图标磁贴。",
+  name: "ショートカット",
+  description: "よく使うノートやフォルダ、ファイルをアイコン付きのタイルで固定表示します。",
   icon: "pin",
   accent: "#0d9488",
   defaultSize: { w: 4, h: 6 },
@@ -38,11 +39,11 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
 
   render(body, ctx) {
     const { app, config } = ctx;
-    ctx.setSubtitle(`${config.pins.length} 个入口`);
+    ctx.setSubtitle(`${config.pins.length}件のショートカット`);
     const grid = body.createDiv({ cls: "hp-quicklinks" });
     grid.style.setProperty("--hp-cols", String(config.columns));
     if (config.pins.length === 0) {
-      grid.createDiv({ cls: "hp-empty", text: "点击右上角齿轮添加入口" });
+      grid.createDiv({ cls: "hp-empty", text: "右上の歯車からショートカットを追加してください" });
       return;
     }
     config.pins.forEach((pin, index) => {
@@ -52,7 +53,7 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
       const icon = pin.icon || (isFolder ? "folder" : "file-text");
       const cell = grid.createDiv({
         cls: `hp-quicklink${exists ? " is-clickable" : " is-missing"} hp-tone-${index % 4}`,
-        attr: { title: exists ? pin.path : `不存在：${pin.path}` }
+        attr: { title: exists ? pin.path : `見つかりません：${pin.path}` }
       });
       setIcon(cell.createSpan({ cls: "hp-quicklink-icon" }), icon);
       cell.createSpan({ cls: "hp-quicklink-label", text: pin.label || basenameOf(pin.path) });
@@ -62,13 +63,13 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    new Setting(container).setName("每行列数")
+    new Setting(container).setName("1行あたりの列数")
       .addDropdown((dropdown) => dropdown
         .addOptions({ "1": "1", "2": "2", "3": "3", "4": "4" })
         .setValue(String(config.columns))
         .onChange((value) => ctx.update({ columns: clampInt(value, 1, 4, 2) })));
 
-    addSectionHeading(container, "入口列表");
+    addSectionHeading(container, "ショートカット一覧");
     const pins = config.pins.map((pin) => ({ ...pin }));
     const commit = (): void => ctx.update({ pins: pins.map((pin) => ({ ...pin })) });
 
@@ -77,7 +78,7 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
       const head = card.createDiv({ cls: "hp-pin-editor-head" });
       head.createSpan({ cls: "hp-pin-editor-index", text: `#${index + 1}` });
       const actions = head.createDiv({ cls: "hp-pin-editor-actions" });
-      const moveUp = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "上移", type: "button" } });
+      const moveUp = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "上へ移動", type: "button" } });
       setIcon(moveUp, "arrow-up");
       moveUp.disabled = index === 0;
       moveUp.addEventListener("click", () => {
@@ -85,7 +86,7 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
         commit();
         ctx.refresh();
       });
-      const moveDown = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "下移", type: "button" } });
+      const moveDown = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "下へ移動", type: "button" } });
       setIcon(moveDown, "arrow-down");
       moveDown.disabled = index === pins.length - 1;
       moveDown.addEventListener("click", () => {
@@ -93,7 +94,7 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
         commit();
         ctx.refresh();
       });
-      const remove = actions.createEl("button", { cls: "clickable-icon hp-danger", attr: { "aria-label": "删除", type: "button" } });
+      const remove = actions.createEl("button", { cls: "clickable-icon hp-danger", attr: { "aria-label": "削除", type: "button" } });
       setIcon(remove, "trash-2");
       remove.addEventListener("click", () => {
         pins.splice(index, 1);
@@ -102,22 +103,22 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
       });
 
       addPathSetting(card, ctx.app, {
-        name: "路径",
+        name: "パス",
         value: pin.path,
-        placeholder: "笔记 / 文件夹 / 任意文件",
+        placeholder: "ノート / フォルダ / 任意のファイル",
         suggest: { files: true, folders: true },
         onChange: (value) => {
           pin.path = value;
           commit();
         }
       });
-      new Setting(card).setName("显示名称").setDesc("留空使用文件名。")
+      new Setting(card).setName("表示名").setDesc("空欄にするとファイル名を使います。")
         .addText((text) => text.setValue(pin.label).onChange((value) => {
           pin.label = value.trim();
           commit();
         }));
       addIconSetting(card, {
-        name: "图标",
+        name: "アイコン",
         value: pin.icon,
         onChange: (value) => {
           pin.icon = value;
@@ -126,7 +127,7 @@ export const quicklinksWidget: WidgetDefinition<QuicklinksConfig> = {
       });
     });
 
-    new Setting(container).addButton((button) => button.setButtonText("＋ 添加入口").setCta().onClick(() => {
+    new Setting(container).addButton((button) => button.setButtonText("＋ ショートカットを追加").setCta().onClick(() => {
       pins.push({ path: "", label: "", icon: "" });
       commit();
       ctx.refresh();

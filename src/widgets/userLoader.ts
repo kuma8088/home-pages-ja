@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import * as obsidian from "obsidian";
 import { FuzzySuggestModal, Modal, normalizePath, Notice, Setting, TAbstractFile, TFile, TFolder, type App } from "obsidian";
 import type HomePagesPlugin from "../main";
@@ -139,18 +140,18 @@ export async function evaluateWidgetScript(
   }
 
   if (!def || typeof def !== "object") {
-    throw new Error("脚本未导出有效的组件对象（需 module.exports = { ... } 或 return { ... }）");
+    throw new Error("ウィジェットを module.exports = { ... } または return { ... } で返してください。");
   }
 
   const raw = def as Record<string, unknown>;
   if (!isWidgetKind(raw.kind)) {
-    throw new Error("组件缺少有效的 kind 字段（非空字符串，如 \"my-widget\"）");
+    throw new Error("kind に空でない文字列を指定してください（例 \"my-widget\"）。");
   }
   if (typeof raw.name !== "string" || !raw.name.trim()) {
-    throw new Error("组件缺少 name 显示名称");
+    throw new Error("表示名 name がありません。");
   }
   if (typeof raw.render !== "function") {
-    throw new Error("组件缺少 render(body, ctx) 渲染函数");
+    throw new Error("描画関数 render(body, ctx) がありません。");
   }
 
   const validated: WidgetDefinition<Record<string, unknown>> = {
@@ -267,7 +268,7 @@ export class CustomWidgetManager {
     await this.markSeen([...this.registeredByFile.values()].map((entry) => entry.kind));
 
     if (!silent && loadedCount > 0) {
-      new Notice(`Home Pages: 已成功加载 ${loadedCount} 个自定义组件`);
+      new Notice(`Home Pages で読み込んだカスタムウィジェットは${loadedCount}件です。`);
     }
 
     return loadedCount;
@@ -284,7 +285,7 @@ export class CustomWidgetManager {
     try {
       source = await this.plugin.app.vault.read(file);
     } catch (err) {
-      console.error(`Home Pages: 读取自定义组件脚本失败 [${file.path}]`, err);
+      console.error(`Home Pages でスクリプトを読み込めませんでした [${file.path}]`, err);
       return false;
     }
 
@@ -318,15 +319,15 @@ export class CustomWidgetManager {
       }
       if (added) {
         this.plugin.refreshViews();
-        new Notice(`已加入首页：${def.name}`);
+        new Notice(`ホームに追加しました ${def.name}`);
       } else if (notify) {
-        new Notice(`已重新加载自定义组件：${def.name}`);
+        new Notice(`再読み込みしました ${def.name}`);
       }
       return true;
     } catch (error) {
-      console.error(`Home Pages: 加载自定义组件失败 [${file.path}]`, error);
+      console.error(`Home Pages でカスタムウィジェットを読み込めませんでした [${file.path}]`, error);
       const msg = error instanceof Error ? error.message : String(error);
-      new Notice(`加载自定义组件失败: ${file.name}\n${msg}`);
+      new Notice(`カスタムウィジェットの読み込みに失敗しました ${file.name}\n${msg}`);
       return false;
     }
   }
@@ -364,7 +365,7 @@ export class CustomWidgetManager {
     this.registeredByFile.delete(filePath);
     this.plugin.refreshViews({ kind: existing.kind });
     if (notify) {
-      new Notice(`已移除自定义组件：${existing.kind}`);
+      new Notice(`ウィジェットを取り外しました ${existing.kind}`);
     }
   }
 
@@ -448,7 +449,7 @@ export class CustomWidgetManager {
       try {
         await this.plugin.app.fileManager.trashFile(file);
       } catch (err) {
-        console.error("Home Pages: 移动组件脚本至回收站失败", err);
+        console.error("スクリプトをゴミ箱に移せませんでした。", err);
       }
     }
 
@@ -475,7 +476,7 @@ export class CustomWidgetManager {
       }
     }
     if (!info) {
-      new Notice("未找到指定的自定义组件");
+      new Notice("指定のカスタムウィジェットが見つかりません。");
       return;
     }
 
@@ -495,7 +496,7 @@ export class CustomWidgetManager {
       async ({ removeInstances }) => {
         if (info) {
           await this.deleteWidget(info.filePath, { removeInstances });
-          new Notice(`已删除自定义组件：${info.name}`);
+          new Notice(`削除しました ${info.name}`);
           onDeleted?.();
         }
       }
@@ -565,8 +566,8 @@ export class CustomWidgetManager {
       try {
         await vault.createFolder(folderPath);
       } catch (err) {
-        console.error("Home Pages: 创建自定义组件目录失败", err);
-        new Notice(`创建目录失败：${folderPath}`);
+        console.error("カスタムウィジェットのフォルダを作成できませんでした。", err);
+        new Notice(`フォルダを作成できませんでした ${folderPath}`);
         return null;
       }
     }
@@ -582,14 +583,14 @@ export class CustomWidgetManager {
 
     try {
       const createdFile = await vault.create(targetPath, DEMO_WIDGET_TEMPLATE);
-      new Notice(`已创建示例组件：${targetPath}`);
+      new Notice(`サンプルを作成しました ${targetPath}`);
       await this.loadFile(createdFile, true);
       const leaf = this.plugin.app.workspace.getLeaf(false);
       await leaf.openFile(createdFile);
       return createdFile;
     } catch (err) {
-      console.error("Home Pages: 创建示例组件文件失败", err);
-      new Notice(`创建示例文件失败：${targetPath}`);
+      console.error("サンプルファイルを作成できませんでした。", err);
+      new Notice(`サンプルファイルの作成に失敗しました ${targetPath}`);
       return null;
     }
   }
@@ -609,17 +610,17 @@ export class PasteWidgetModal extends Modal {
 
   onOpen(): void {
     this.modalEl.addClass("hp-modal");
-    this.titleEl.setText("粘贴代码注册自定义组件");
+    this.titleEl.setText("コードを貼り付けてウィジェットを登録");
     this.contentEl.createEl("p", {
       cls: "setting-item-description",
-      text: "将符合规范的组件 JavaScript 代码粘贴至下方输入框。点击确定后将自动校验语法、保存为脚本文件并即时生效。"
+      text: "信頼できるJavaScriptコードを貼り付けてください。登録すると構文を確認し、スクリプトとして保存して実行します。"
     });
 
     const errorEl = this.contentEl.createDiv({ cls: "hp-paste-error is-hidden" });
 
     const textarea = this.contentEl.createEl("textarea", {
       cls: "hp-json-area",
-      attr: { placeholder: "在此粘贴 module.exports = { kind: 'my-widget', ... } 代码...", rows: "16" }
+      attr: { placeholder: "module.exports = { kind: 'my-widget', ... } などのコードを貼り付けます", rows: "16" }
     });
     textarea.addEventListener("input", () => {
       this.code = textarea.value;
@@ -627,9 +628,9 @@ export class PasteWidgetModal extends Modal {
     });
 
     new Setting(this.contentEl)
-      .addButton((button) => button.setButtonText("取消").onClick(() => this.close()))
+      .addButton((button) => button.setButtonText("キャンセル").onClick(() => this.close()))
       .addButton((button) =>
-        button.setButtonText("校验并注册").setCta().onClick(async () => {
+        button.setButtonText("検証して登録").setCta().onClick(async () => {
           const source = this.code.trim();
           if (!source) return;
           try {
@@ -648,8 +649,8 @@ export class PasteWidgetModal extends Modal {
               try {
                 await vault.createFolder(folderPath);
               } catch (err) {
-                console.error("Home Pages: 创建自定义组件目录失败", err);
-                errorEl.setText(`创建目录失败：${folderPath}`);
+                console.error("カスタムウィジェットのフォルダを作成できませんでした。", err);
+                errorEl.setText(`フォルダを作成できませんでした ${folderPath}`);
                 errorEl.removeClass("is-hidden");
                 return;
               }
@@ -670,7 +671,7 @@ export class PasteWidgetModal extends Modal {
             this.close();
             this.onCreated?.(def.kind);
           } catch (err) {
-            errorEl.setText(`校验失败：${err instanceof Error ? err.message : String(err)}`);
+            errorEl.setText(`検証に失敗しました ${err instanceof Error ? err.message : String(err)}`);
             errorEl.removeClass("is-hidden");
           }
         })
@@ -705,20 +706,20 @@ export class DeleteCustomWidgetModal extends Modal {
 
   onOpen(): void {
     this.modalEl.addClass("hp-modal");
-    this.titleEl.setText(`删除自定义组件：${this.info.name}`);
+    this.titleEl.setText(`カスタムウィジェットを削除 ${this.info.name}`);
 
     this.contentEl.createEl("p", {
-      text: `确定要删除自定义组件「${this.info.name}」(${this.info.kind}) 吗？`
+      text: `カスタムウィジェット「${this.info.name}」(${this.info.kind}) を削除しますか？`
     });
 
     const meta = this.contentEl.createDiv({ cls: "hp-delete-meta" });
-    meta.createDiv({ text: `脚本文件：${this.info.filePath}` });
-    meta.createDiv({ text: "此操作会将对应的 .js 脚本文件移至回收站，并注销该组件。" });
+    meta.createDiv({ text: `スクリプトファイル ${this.info.filePath}` });
+    meta.createDiv({ text: "対応する.jsファイルをゴミ箱に移し、ウィジェットの登録を解除します。" });
 
     if (this.info.instancesCount > 0) {
       new Setting(this.contentEl)
-        .setName("同时从所有首页布局中移除该组件卡片")
-        .setDesc(`当前共有 ${this.info.instancesCount} 处页面正在使用此组件。如果不勾选，卡片将保留并显示为「等待插件」占位卡片。`)
+        .setName("すべてのホームからこのカードを取り除く")
+        .setDesc(`使用中のページは${this.info.instancesCount}件です。チェックを外すとカードは残り、プラグインの読み込み待ちと表示されます。`)
         .addToggle((toggle) =>
           toggle.setValue(this.removeInstances).onChange((val) => {
             this.removeInstances = val;
@@ -727,10 +728,10 @@ export class DeleteCustomWidgetModal extends Modal {
     }
 
     new Setting(this.contentEl)
-      .addButton((button) => button.setButtonText("取消").onClick(() => this.close()))
+      .addButton((button) => button.setButtonText("キャンセル").onClick(() => this.close()))
       .addButton((button) =>
         button
-          .setButtonText("移至回收站并删除")
+          .setButtonText("ゴミ箱に移して削除")
           .setWarning()
           .onClick(async () => {
             this.close();
@@ -752,7 +753,7 @@ export class DeleteCustomWidgetSuggestModal extends FuzzySuggestModal<CustomWidg
     private readonly onChoose: (item: CustomWidgetInfo) => void
   ) {
     super(app);
-    this.setPlaceholder("选择要删除的自定义组件...");
+    this.setPlaceholder("削除するウィジェットを選択");
   }
 
   getItems(): CustomWidgetInfo[] {

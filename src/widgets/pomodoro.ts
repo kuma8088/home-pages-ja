@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { Notice, Setting, setIcon } from "obsidian";
 import type HomePagesPlugin from "../main";
 import type { WidgetInstance } from "../types";
@@ -38,7 +39,7 @@ export interface PomodoroConfig extends Record<string, unknown> {
 
 const KIND = "pomodoro";
 const PHASES: PomodoroPhase[] = ["focus", "short", "long"];
-const PHASE_LABEL: Record<PomodoroPhase, string> = { focus: "专注", short: "短休息", long: "长休息" };
+const PHASE_LABEL: Record<PomodoroPhase, string> = { focus: "集中", short: "短い休憩", long: "長い休憩" };
 const HISTORY_DAYS = 90;
 /** 关着 Obsidian 时已到点超过这么久，再恢复时只结算不自动开始下一段。 */
 const STALE_MS = 60_000;
@@ -250,12 +251,12 @@ async function completePomodoro(plugin: HomePagesPlugin, widgetId: string): Prom
 function announce(config: PomodoroConfig, next: PomodoroSession, completedFocus: boolean, stale: boolean): void {
   const nextMinutes = phaseDurationMs(config, next.phase) / 60_000;
   const text = completedFocus
-    ? `🍅 番茄完成！${next.phase === "long" ? "长" : ""}休息 ${nextMinutes} 分钟${next.state === "running" ? "，已开始计时" : ""}`
-    : `休息结束，${next.state === "running" ? "下一个番茄已开始" : `开始下一个 ${nextMinutes} 分钟的番茄吧`}`;
-  new Notice(stale ? `番茄时钟：上次的${completedFocus ? "专注" : "休息"}已到点。${text}` : text, 8000);
+    ? `🍅 ポモドーロ完了！${next.phase === "long" ? "長い" : ""}休憩 ${nextMinutes}分${next.state === "running" ? "、タイマーを開始しました" : ""}`
+    : `休憩が終わりました。${next.state === "running" ? "次のポモドーロを開始しました" : `次の${nextMinutes}分間のポモドーロを始めましょう`}`;
+  new Notice(stale ? `ポモドーロタイマー：前回の${completedFocus ? "集中" : "休憩"}が終了しました。${text}` : text, 8000);
   if (stale) return;
   if (config.sound) playChime();
-  if (config.notify) systemNotification("番茄时钟", text);
+  if (config.notify) systemNotification("ポモドーロタイマー", text);
 }
 
 function systemNotification(title: string, body: string): void {
@@ -308,8 +309,8 @@ export function playChime(): void {
 
 export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
   kind: KIND,
-  name: "番茄时钟",
-  description: "专注 / 短休息 / 长休息循环计时，到点提示音 + 通知，记录每天完成的番茄数。",
+  name: "ポモドーロタイマー",
+  description: "集中と短い休憩、長い休憩を繰り返します。時間になると音と通知でお知らせし、毎日完了したポモドーロの数を記録します。",
   icon: "timer",
   accent: "#e11d48",
   defaultSize: { w: 4, h: 5 },
@@ -334,7 +335,7 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
       const button = phases.createEl("button", {
         cls: `hp-pill${session.phase === phase ? " is-active" : ""}`,
         text: PHASE_LABEL[phase],
-        attr: { type: "button", title: `${phaseDurationMs(config, phase) / 60_000} 分钟` }
+        attr: { type: "button", title: `${phaseDurationMs(config, phase) / 60_000}分` }
       });
       button.addEventListener("click", () => {
         if (session.phase === phase) return;
@@ -355,7 +356,7 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
     const side = main.createDiv({ cls: "hp-pomo-side" });
     const task = side.createEl("input", {
       cls: "hp-pomo-task",
-      attr: { type: "text", placeholder: "这个番茄要做什么？", maxlength: "80", spellcheck: "false", "aria-label": "当前任务" }
+      attr: { type: "text", placeholder: "このポモドーロで何をしますか？", maxlength: "80", spellcheck: "false", "aria-label": "現在のタスク" }
     });
     task.value = config.task;
     task.addEventListener("change", () => {
@@ -367,13 +368,13 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
     });
 
     const rounds = side.createDiv({ cls: "hp-pomo-rounds" });
-    const dots = rounds.createDiv({ cls: "hp-pomo-dots", attr: { title: `本轮已完成 ${session.round}/${config.roundsBeforeLongBreak} 个番茄` } });
+    const dots = rounds.createDiv({ cls: "hp-pomo-dots", attr: { title: `今回の完了数：${session.round}/${config.roundsBeforeLongBreak}ポモドーロ` } });
     for (let index = 0; index < config.roundsBeforeLongBreak; index += 1) {
       const done = index < session.round;
       const active = !done && index === session.round && session.phase === "focus";
       dots.createSpan({ cls: `hp-pomo-dot${done ? " is-done" : active ? " is-active" : ""}` });
     }
-    rounds.createSpan({ cls: "hp-pomo-count", text: `今日 ${todayCount} · 本周 ${weekCount}` });
+    rounds.createSpan({ cls: "hp-pomo-count", text: `今日 ${todayCount} · 今週 ${weekCount}` });
 
     const controls = side.createDiv({ cls: "hp-pomo-controls" });
     const iconButton = (icon: string, label: string, onClick: () => void): HTMLButtonElement => {
@@ -382,24 +383,24 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
       button.addEventListener("click", onClick);
       return button;
     };
-    iconButton("rotate-ccw", "重置本段", () => commit(ctx, { session: resetSession(config, session) }));
+    iconButton("rotate-ccw", "現在のタイマーをリセット", () => commit(ctx, { session: resetSession(config, session) }));
     const primary = controls.createEl("button", { cls: "hp-pomo-primary", attr: { type: "button" } });
     const primaryIcon = primary.createSpan({ cls: "hp-pomo-primary-icon" });
     const primaryText = primary.createSpan();
     if (session.state === "running") {
       setIcon(primaryIcon, "pause");
-      primaryText.setText("暂停");
+      primaryText.setText("一時停止");
       primary.addEventListener("click", () => commit(ctx, { session: pauseSession(config, session, Date.now()) }));
     } else {
       setIcon(primaryIcon, "play");
-      primaryText.setText(session.state === "paused" ? "继续" : "开始");
+      primaryText.setText(session.state === "paused" ? "再開" : "開始");
       primary.addEventListener("click", () => {
         // 在用户手势里先把 AudioContext 建好，到点时才允许出声。
         if (config.sound) ensureAudio();
         commit(ctx, { session: startSession(config, session, Date.now()) });
       });
     }
-    iconButton("skip-forward", session.phase === "focus" ? "跳过本段（不计数）" : "跳过休息", () => {
+    iconButton("skip-forward", session.phase === "focus" ? "スキップ（回数に含めない）" : "休憩をスキップ", () => {
       const result = advanceSession(config, session, { count: false, now: Date.now(), allowAutoStart: true });
       commit(ctx, { session: result.session });
     });
@@ -410,9 +411,9 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
       clock.setText(formatClock(left));
       bar.style.strokeDashoffset = String(RING_LENGTH * (1 - (duration > 0 ? left / duration : 0)));
       const label = PHASE_LABEL[session.phase];
-      status.setText(session.state === "paused" ? `${label} · 已暂停` : session.state === "running" ? `${label}中` : label);
-      const position = session.phase === "focus" ? `第 ${Math.min(session.round + 1, config.roundsBeforeLongBreak)}/${config.roundsBeforeLongBreak} 个` : `${label} ${duration / 60_000} 分钟`;
-      ctx.setSubtitle(session.state === "idle" ? `今日 ${todayCount} 🍅` : `${position}${session.state === "paused" ? " · 已暂停" : ""}`);
+      status.setText(session.state === "paused" ? `${label} · 一時停止中` : session.state === "running" ? `${label}中` : label);
+      const position = session.phase === "focus" ? `第${Math.min(session.round + 1, config.roundsBeforeLongBreak)}/${config.roundsBeforeLongBreak}回` : `${label} ${duration / 60_000}分`;
+      ctx.setSubtitle(session.state === "idle" ? `今日 ${todayCount} 🍅` : `${position}${session.state === "paused" ? " · 一時停止中" : ""}`);
       // 到点由后台定时器结算；这里只在它迟到时补一脚。
       if (session.state === "running" && left <= 0) syncPomodoroTimer(plugin, widget.id);
     };
@@ -422,32 +423,32 @@ export const pomodoroWidget: WidgetDefinition<PomodoroConfig> = {
 
   renderSettings(container, ctx) {
     const { config } = ctx;
-    addNumberSetting(container, { name: "专注时长（分钟）", value: config.focusMinutes, min: 1, max: 120, onChange: (value) => ctx.update({ focusMinutes: value }) });
-    addNumberSetting(container, { name: "短休息（分钟）", value: config.shortBreakMinutes, min: 1, max: 30, onChange: (value) => ctx.update({ shortBreakMinutes: value }) });
-    addNumberSetting(container, { name: "长休息（分钟）", value: config.longBreakMinutes, min: 1, max: 60, onChange: (value) => ctx.update({ longBreakMinutes: value }) });
+    addNumberSetting(container, { name: "集中時間（分）", value: config.focusMinutes, min: 1, max: 120, onChange: (value) => ctx.update({ focusMinutes: value }) });
+    addNumberSetting(container, { name: "短い休憩（分）", value: config.shortBreakMinutes, min: 1, max: 30, onChange: (value) => ctx.update({ shortBreakMinutes: value }) });
+    addNumberSetting(container, { name: "長い休憩（分）", value: config.longBreakMinutes, min: 1, max: 60, onChange: (value) => ctx.update({ longBreakMinutes: value }) });
     addNumberSetting(container, {
-      name: "几个番茄后长休息",
-      desc: "完成这么多个专注段后进入长休息。",
+      name: "長い休憩までのポモドーロ数",
+      desc: "指定した回数の集中時間を終えると、長い休憩に入ります。",
       value: config.roundsBeforeLongBreak,
       min: 1,
       max: 12,
       onChange: (value) => ctx.update({ roundsBeforeLongBreak: value })
     });
-    new Setting(container).setName("休息自动开始").setDesc("专注到点后立刻开始计时休息。")
+    new Setting(container).setName("休憩を自動で開始").setDesc("集中時間が終わると、すぐに休憩のタイマーを開始します。")
       .addToggle((toggle) => toggle.setValue(config.autoStartBreak).onChange((value) => ctx.update({ autoStartBreak: value })));
-    new Setting(container).setName("专注自动开始").setDesc("休息结束后自动开始下一个番茄。")
+    new Setting(container).setName("集中を自動で開始").setDesc("休憩が終わると、自動で次のポモドーロを開始します。")
       .addToggle((toggle) => toggle.setValue(config.autoStartFocus).onChange((value) => ctx.update({ autoStartFocus: value })));
-    new Setting(container).setName("提示音").setDesc("到点时播放一段短提示音。")
-      .addButton((button) => button.setButtonText("试听").onClick(() => playChime()))
+    new Setting(container).setName("通知音").setDesc("時間になると短い通知音を鳴らします。")
+      .addButton((button) => button.setButtonText("試聴").onClick(() => playChime()))
       .addToggle((toggle) => toggle.setValue(config.sound).onChange((value) => ctx.update({ sound: value })));
-    new Setting(container).setName("系统通知").setDesc("到点时弹出系统通知；Obsidian 内的提示总会显示。")
+    new Setting(container).setName("システム通知").setDesc("時間になるとシステム通知を表示します。Obsidian 内の通知は常に表示されます。")
       .addToggle((toggle) => toggle.setValue(config.notify).onChange((value) => ctx.update({ notify: value })));
     const total = Object.values(config.history).reduce((sum, count) => sum + count, 0);
-    new Setting(container).setName("清空番茄记录").setDesc(`已记录 ${total} 个番茄（保留最近 ${HISTORY_DAYS} 天）。`)
-      .addButton((button) => button.setButtonText("清空").setWarning().onClick(() => {
+    new Setting(container).setName("ポモドーロの記録をすべて消去").setDesc(`記録済み：${total}ポモドーロ（直近${HISTORY_DAYS}日分を保持）。`)
+      .addButton((button) => button.setButtonText("すべて削除").setWarning().onClick(() => {
         ctx.update({ history: {} });
         ctx.refresh();
-        new Notice("番茄记录已清空（保存后生效）");
+        new Notice("ポモドーロの記録を消去しました（保存後に反映）");
       }));
   }
 };

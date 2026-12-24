@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Setting, TFile, setIcon } from "obsidian";
 import { dayOfYear } from "../utils/date";
 import { addPathSetting, addTextareaSetting } from "../ui/settingHelpers";
@@ -10,13 +11,13 @@ export interface QuoteConfig extends Record<string, unknown> {
 }
 
 const BUILTIN_QUOTES = [
-  "慢慢来，比较快。",
-  "种一棵树最好的时间是十年前，其次是现在。",
-  "日拱一卒，功不唐捐。",
-  "把简单的事做到极致，就是不简单。",
-  "不积跬步，无以至千里。",
-  "记录是为了更好地遗忘，也为了更好地记起。",
-  "今天也要好好生活呀。"
+  "急がば回れ。",
+  "木を植えるのにいちばんいい時は10年前。次にいいのは今だ。",
+  "一日一歩。積み重ねた努力は無駄にならない。",
+  "簡単なことをとことん極めるのは、簡単なことじゃない。",
+  "小さな一歩を重ねてこそ、千里の道も歩き通せる。",
+  "書き残すのは、安心して忘れ、必要なときに思い出せるようにするため。",
+  "今日も一日、大切に過ごそうね。"
 ];
 
 const DEFAULTS: QuoteConfig = { source: "", mode: "daily", quotes: [] };
@@ -38,14 +39,14 @@ async function loadQuotes(ctx: { app: App; config: QuoteConfig }): Promise<{ lin
       }
     }
   }
-  if (config.quotes.length > 0) return { lines: config.quotes, label: "自定义语录" };
-  return { lines: BUILTIN_QUOTES, label: "内置语录" };
+  if (config.quotes.length > 0) return { lines: config.quotes, label: "自分で登録した言葉" };
+  return { lines: BUILTIN_QUOTES, label: "標準の言葉" };
 }
 
 export const quoteWidget: WidgetDefinition<QuoteConfig> = {
   kind: "quote",
-  name: "每日一言",
-  description: "从指定笔记（一行一条）或自定义列表中每天挑一句。",
+  name: "今日のひとこと",
+  description: "指定したノート（1行にひとつ）か、自分で登録したリストから、毎日ひとつ言葉を選びます。",
   icon: "quote",
   accent: "#16a34a",
   defaultSize: { w: 4, h: 3 },
@@ -66,7 +67,7 @@ export const quoteWidget: WidgetDefinition<QuoteConfig> = {
     let index = ctx.config.mode === "random" ? Math.floor(Math.random() * lines.length) : dayOfYear() % lines.length;
     text.setText(lines[index]);
     const footer = wrap.createDiv({ cls: "hp-quote-footer" });
-    const shuffle = footer.createEl("button", { cls: "clickable-icon hp-quote-shuffle", attr: { "aria-label": "换一条", type: "button" } });
+    const shuffle = footer.createEl("button", { cls: "clickable-icon hp-quote-shuffle", attr: { "aria-label": "別の言葉を表示", type: "button" } });
     setIcon(shuffle, "shuffle");
     shuffle.addEventListener("click", () => {
       if (lines.length <= 1) return;
@@ -82,20 +83,20 @@ export const quoteWidget: WidgetDefinition<QuoteConfig> = {
   renderSettings(container, ctx) {
     const { config } = ctx;
     addPathSetting(container, ctx.app, {
-      name: "语录来源笔记",
-      desc: "一行一条语录（列表符号会自动去掉）。留空则使用下方自定义语录或内置语录。",
+      name: "言葉を読み込むノート",
+      desc: "1行にひとつ書きます。箇条書きの記号は自動で取り除きます。空欄にすると、下で登録した言葉か標準の言葉を使います。",
       value: config.source,
       suggest: { files: true, extensions: ["md"] },
       onChange: (value) => ctx.update({ source: value })
     });
-    new Setting(container).setName("选取方式")
+    new Setting(container).setName("選び方")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ daily: "每天固定一条", random: "每次打开随机" })
+        .addOptions({ daily: "1日ごとに固定", random: "開くたびにランダムに選ぶ" })
         .setValue(config.mode)
         .onChange((value) => ctx.update({ mode: value === "random" ? "random" : "daily" })));
     addTextareaSetting(container, {
-      name: "自定义语录",
-      desc: "一行一条；来源笔记为空时使用。",
+      name: "自分で登録した言葉",
+      desc: "1行にひとつ入力します。ノートを指定していない場合に使います。",
       value: config.quotes.join("\n"),
       rows: 6,
       onChange: (value) => ctx.update({ quotes: toStringList(value, 500) })

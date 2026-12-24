@@ -1,3 +1,4 @@
+// Modified by kuma8088 on 2026-12-24: Japanese localization.
 import { App, Notice, Setting, TFile, setIcon } from "obsidian";
 import { MONTH_LABELS, buildRecentDays, parseIsoDate, toIsoDate, todayIso } from "../utils/date";
 import { findDailyNote, getOrCreateDailyNote } from "../utils/vault";
@@ -24,12 +25,12 @@ const DEFAULTS: HabitConfig = {
 };
 
 const RANGE_DAYS: Record<HabitRange, number> = { week: 7, month: 30, year: 371 };
-const RANGE_LABEL: Record<HabitRange, string> = { week: "近 7 天", month: "近 30 天", year: "近一年" };
+const RANGE_LABEL: Record<HabitRange, string> = { week: "過去7日間", month: "過去30日間", year: "過去1年間" };
 
 export const habitWidget: WidgetDefinition<HabitConfig> = {
   kind: "habit",
-  name: "习惯打卡",
-  description: "今日打卡 + GitHub 风格热力图；可存在插件里或写入每日日记。",
+  name: "習慣の記録",
+  description: "今日の習慣を記録し、GitHub風のヒートマップで表示します。記録はプラグイン内かデイリーノートに保存できます。",
   icon: "badge-check",
   accent: "#16a34a",
   defaultSize: { w: 6, h: 7 },
@@ -55,7 +56,7 @@ export const habitWidget: WidgetDefinition<HabitConfig> = {
     const days = buildRecentDays(RANGE_DAYS[config.range]);
     const doneByDate = await loadCheckins(ctx.app, config, days);
     if (!ctx.isAlive()) return;
-    ctx.setSubtitle(`${config.storage === "daily" ? "Daily Note" : "本地记录"} · ${RANGE_LABEL[config.range]}`);
+    ctx.setSubtitle(`${config.storage === "daily" ? "Daily Note" : "ローカルに記録"} · ${RANGE_LABEL[config.range]}`);
 
     const wrap = body.createDiv({ cls: `hp-habit is-range-${config.range}` });
     const toolbar = wrap.createDiv({ cls: "hp-habit-toolbar" });
@@ -65,16 +66,16 @@ export const habitWidget: WidgetDefinition<HabitConfig> = {
       ? habitStreak((iso) => (config.checkins[iso] ?? []).some((habit) => habitSet.has(habit)), today)
       : habitStreak((iso) => (doneByDate.get(iso)?.size ?? 0) > 0, today, days.length);
     if (streak > 0) {
-      const badge = toolbar.createSpan({ cls: "hp-habit-streak", attr: { title: "连续有打卡的天数（今天还没打卡不算中断）" } });
+      const badge = toolbar.createSpan({ cls: "hp-habit-streak", attr: { title: "連続で記録した日数（今日の分が未記録でも連続日数は途切れません）" } });
       setIcon(badge.createSpan({ cls: "hp-habit-streak-icon" }), "flame");
-      badge.createSpan({ text: `连续 ${streak} 天` });
+      badge.createSpan({ text: `連続${streak}日` });
     }
-    const noteButton = toolbar.createEl("button", { cls: "hp-pill", text: "日记", attr: { type: "button", title: "打开今天的日记" } });
+    const noteButton = toolbar.createEl("button", { cls: "hp-pill", text: "デイリーノート", attr: { type: "button", title: "今日のデイリーノートを開く" } });
     noteButton.addEventListener("click", () => void openDaily(ctx, today));
     for (const range of ["week", "month", "year"] as HabitRange[]) {
       const button = toolbar.createEl("button", {
         cls: `hp-pill${config.range === range ? " is-active" : ""}`,
-        text: range === "week" ? "周" : range === "month" ? "月" : "年",
+        text: range === "week" ? "週" : range === "month" ? "月" : "年",
         attr: { type: "button" }
       });
       button.addEventListener("click", () => {
@@ -100,31 +101,31 @@ export const habitWidget: WidgetDefinition<HabitConfig> = {
   renderSettings(container, ctx) {
     const { config } = ctx;
     addTextareaSetting(container, {
-      name: "习惯列表",
-      desc: "一行一个，最多 12 个。",
+      name: "習慣の一覧",
+      desc: "1行に1つずつ、最大12件まで入力できます。",
       value: config.habits.join("\n"),
       rows: 5,
       onChange: (value) => ctx.update({ habits: toStringList(value, 12) })
     });
-    new Setting(container).setName("默认时间范围")
+    new Setting(container).setName("既定の表示期間")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ week: "近 7 天", month: "近 30 天", year: "近一年" })
+        .addOptions({ week: "過去7日間", month: "過去30日間", year: "過去1年間" })
         .setValue(config.range)
         .onChange((value) => ctx.update({ range: value === "week" || value === "month" ? value : "year" })));
-    new Setting(container).setName("数据存储位置")
-      .setDesc("本地记录：保存在插件数据中，零配置。Daily Note：读写当天日记里的打卡任务块（跟随核心“每日笔记”插件的文件夹与日期格式）。")
+    new Setting(container).setName("データの保存先")
+      .setDesc("ローカル記録は設定不要で、プラグイン内に保存します。デイリーノートを選ぶと、当日のノートで習慣のチェックリストを読み書きします。フォルダと日付形式はコアプラグイン「デイリーノート」の設定に従います。")
       .addDropdown((dropdown) => dropdown
-        .addOptions({ plugin: "本地记录（插件数据）", daily: "Daily Note（每日日记）" })
+        .addOptions({ plugin: "ローカル記録（プラグイン内）", daily: "デイリーノート" })
         .setValue(config.storage)
         .onChange((value) => ctx.update({ storage: value === "daily" ? "daily" : "plugin" })));
-    new Setting(container).setName("日记中的打卡标题").setDesc("Daily Note 模式下托管的标题行，标题下的 - [ ] 任务即为习惯。")
+    new Setting(container).setName("習慣を記録する見出し").setDesc("デイリーノートで使う見出しです。この見出しの下にある - [ ] のタスクを習慣として扱います。")
       .addText((text) => text.setValue(config.heading).onChange((value) => ctx.update({ heading: value.trim() || DEFAULTS.heading })));
     const count = Object.values(config.checkins).reduce((sum, list) => sum + list.length, 0);
-    new Setting(container).setName("清空本地打卡记录").setDesc(`当前共 ${count} 条本地记录（不影响日记文件）。`)
-      .addButton((button) => button.setButtonText("清空").setWarning().onClick(() => {
+    new Setting(container).setName("ローカルの習慣記録をすべて削除").setDesc(`ローカル記録は現在${count}件です。デイリーノートには影響しません。`)
+      .addButton((button) => button.setButtonText("すべて削除").setWarning().onClick(() => {
         ctx.update({ checkins: {} });
         ctx.refresh();
-        new Notice("本地打卡记录已清空（保存后生效）");
+        new Notice("設定を保存するとローカルの習慣記録がすべて削除されます");
       }));
   }
 };
@@ -183,7 +184,7 @@ async function toggleCheckin(
     ctx.rerender();
   } catch (error) {
     console.error("Home Pages: failed to write habit checkin", error);
-    new Notice("写入日记失败，请检查每日笔记设置");
+    new Notice("デイリーノートに書き込めませんでした。デイリーノートの設定を確認してください");
   }
 }
 
@@ -193,7 +194,7 @@ async function openDaily(ctx: WidgetContext<HabitConfig>, date: string): Promise
     await ctx.openPath(file.path);
   } catch (error) {
     console.error("Home Pages: failed to open daily note", error);
-    new Notice("打开日记失败");
+    new Notice("デイリーノートを開けませんでした");
   }
 }
 
@@ -231,7 +232,7 @@ function renderCalendar(
 
   const cal = wrap.createDiv({ cls: "hp-habit-cal" });
   const dow = cal.createDiv({ cls: "hp-habit-dow" });
-  for (const label of ["日", "一", "二", "三", "四", "五", "六"]) dow.createDiv({ cls: "hp-habit-dow-label", text: label });
+  for (const label of ["日", "月", "火", "水", "木", "金", "土"]) dow.createDiv({ cls: "hp-habit-dow-label", text: label });
   const right = cal.createDiv({ cls: "hp-habit-cal-right" });
   const monthRow = right.createDiv({ cls: "hp-habit-month-row" });
   monthRow.style.gridTemplateColumns = `repeat(${weeks}, var(--hp-cell))`;
